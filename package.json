@@ -1,7 +1,7 @@
 {
   "name": "ai-agentic-development-setup",
   "version": "0.1.0",
-  "description": "A reusable, project-agnostic Claude Code harness: safety guard, quality gate, task tracker, agents and skills.",
+  "description": "Claude Code harness for multi-agent AI development: parallel agents in worktrees, model routing for token economy, quality gate, independent reviewers, live QA for web/iOS/Android and security guardrails for the AI developer.",
   "private": false,
   "license": "MIT",
   "type": "module",
@@ -29,5 +29,17 @@
   "bugs": {
     "url": "https://github.com/yunusmi/ai-agentic-development-setup/issues"
   },
-  "keywords": ["claude-code", "ai-agents", "harness", "guardrails", "hooks"]
+  "keywords": [
+    "claude-code",
+    "ai-agents",
+    "multi-agent",
+    "harness",
+    "guardrails",
+    "quality-gate",
+    "playwright",
+    "qa",
+    "worktrees",
+    "llm"
+  ],
+  "author": "Yunus Ashyrov (https://github.com/yunusmi)"
 }
