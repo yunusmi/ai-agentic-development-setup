@@ -14,11 +14,11 @@ cd /path/to/your/repo && npx github:yunusmi/ai-agentic-development-setup --with-
 
 | | Without a harness | With this harness |
 |---|---|---|
-| 🧑‍🤝‍🧑 **Multi-agent development** | One agent does everything sequentially, or several agents overwrite each other's files | An orchestrator splits work into a task graph and runs **several agents in parallel**, each in its own **git worktree**, with file ownership and dependency checks |
-| 💰 **Token economy** | The most expensive model does every job, and every session reads the whole knowledge base | **Different models for different jobs** (cheap model for search, mid-tier for code, top model for review and architecture) and **progressive context**: in a production adoption the mandatory start-up reading shrank by **~75 %** |
-| ✅ **Quality** | "Done" means "the agent says so" | **Quality gate** blocks completion while checks are red, an **independent read-only reviewer** must approve, and tasks become `VERIFIED` only with proof |
-| 🧪 **Testing & live QA** | Tests are optional, UI is never actually opened | A skill makes agents **write tests**; **QA agents open the running app**: web in a real browser on **several screen sizes**, **iOS simulators** and **Android emulators**, with screenshots and console/network checks |
-| 🔐 **AI-developer security** | Rules live in prose and can be forgotten or prompt-injected away | Rules are **enforced in code**: no reading `.env`, no SSH, no push to `main`, no force-push, no production operations, no stopping shared containers — whatever the model decides |
+| **Multi-agent development** | One agent does everything sequentially, or several agents overwrite each other's files | An orchestrator splits work into a task graph and runs **several agents in parallel**, each in its own **git worktree**, with file ownership and dependency checks |
+| **Token economy** | The most expensive model does every job, and every session reads the whole knowledge base | **Different models for different jobs** (cheap model for search, mid-tier for code, top model for review and architecture) and **progressive context**: in a production adoption the mandatory start-up reading shrank by **~75 %** |
+| **Quality** | "Done" means "the agent says so" | **Quality gate** blocks completion while checks are red, an **independent read-only reviewer** must approve, and tasks become `VERIFIED` only with proof |
+| **Testing & live QA** | Tests are optional, UI is never actually opened | A skill makes agents **write tests**; **QA agents open the running app**: web in a real browser on **several screen sizes**, **iOS simulators** and **Android emulators**, with screenshots and console/network checks |
+| **AI-developer security** | Rules live in prose and can be forgotten or prompt-injected away | Rules are **enforced in code**: no reading `.env`, no SSH, no push to `main`, no force-push, no production operations, no stopping shared containers — whatever the model decides |
 
 ---
 
@@ -26,33 +26,33 @@ cd /path/to/your/repo && npx github:yunusmi/ai-agentic-development-setup --with-
 
 ```mermaid
 flowchart TB
-  OWNER(["👤 You — owner<br/>approve push · deploy · irreversible steps"])
+  OWNER(["You — owner<br/>approve push · deploy · irreversible steps"])
 
-  subgraph TEAM["🧠 Agent team (Claude Code)"]
+  subgraph TEAM["Agent team (Claude Code)"]
     direction TB
-    ORCH["🎯 Orchestrator<br/>main session · top model<br/>plans · splits · merges"]
-    EXP["🔎 Explorer<br/>cheap model · read-only<br/>search & discovery"]
+    ORCH["Orchestrator<br/>main session · top model<br/>plans · splits · merges"]
+    EXP["Explorer<br/>cheap model · read-only<br/>search & discovery"]
 
-    subgraph WAVE["⚡ Parallel wave — one git worktree per agent"]
+    subgraph WAVE["Parallel wave — one git worktree per agent"]
       direction LR
-      BE["⚙️ Backend<br/>implementer"]
-      FE["🖥️ Frontend<br/>implementer"]
-      MO["📱 Mobile<br/>implementer"]
+      BE["Backend<br/>implementer"]
+      FE["Frontend<br/>implementer"]
+      MO["Mobile<br/>implementer"]
     end
 
-    GATE{{"🚦 Quality gate<br/>lint · typecheck · tests<br/>Stop / SubagentStop hook"}}
-    REV["🧐 Independent reviewer<br/>top model · read-only<br/>max 2 fix rounds"]
+    GATE{{"Quality gate<br/>lint · typecheck · tests<br/>Stop / SubagentStop hook"}}
+    REV["Independent reviewer<br/>top model · read-only<br/>max 2 fix rounds"]
 
-    subgraph QA["🧪 QA team"]
+    subgraph QA["QA team"]
       direction LR
-      QW["🌐 Web QA<br/>Playwright · 5+ viewports<br/>light / dark · a11y"]
-      QI["🍎 iOS QA<br/>simulator matrix<br/>XCUITest smoke"]
-      QD["🤖 Android QA<br/>emulator matrix<br/>font scale · dark mode"]
+      QW["Web QA<br/>Playwright · 5+ viewports<br/>light / dark · a11y"]
+      QI["iOS QA<br/>simulator matrix<br/>XCUITest smoke"]
+      QD["Android QA<br/>emulator matrix<br/>font scale · dark mode"]
     end
   end
 
-  GUARD[["🛡️ Guard on every tool call<br/>no .env · no SSH · no push to main · no prod"]]
-  TRACK[("🗂️ Task tracker<br/>roadmap.json → TASKS.md<br/>deps · owns · retry budget")]
+  GUARD[["Guard on every tool call<br/>no .env · no SSH · no push to main · no prod"]]
+  TRACK[("Task tracker<br/>roadmap.json → TASKS.md<br/>deps · owns · retry budget")]
 
   OWNER -->|task| ORCH
   ORCH --> EXP
@@ -75,20 +75,20 @@ flowchart TB
 
 ## What makes it work
 
-### 🧑‍🤝‍🧑 Multi-agent orchestration and parallel worktrees
+### Multi-agent orchestration and parallel worktrees
 - The `orchestrate` skill decides **one agent vs. a parallel wave** — small tasks stay single-agent (parallel agents are faster, not cheaper).
 - `tasks.mjs` enforces the plan: a task can't start while its dependencies are open, two agents can't own the same files, the number of concurrent agents is capped.
 - Every agent works in **its own git worktree and branch**; the guard stops it from writing into another agent's worktree; `check-diff` verifies it stayed inside its files before merging.
 - `roadmap.json` is the single source of truth; a human-readable `TASKS.md` is **generated automatically** after every change.
 
-### 💰 Token economy: the right model for each job
+### Token economy: the right model for each job
 
 ```mermaid
 flowchart LR
   T["New piece of work"] --> C{"What kind?"}
-  C -->|"search, read, summarize"| H["🟢 Cheap model<br/>Explorer"]
-  C -->|"write code, tests, QA"| S["🟡 Mid-tier model<br/>implementers · QA"]
-  C -->|"review, architecture, security"| O["🔴 Top model<br/>reviewer · orchestrator"]
+  C -->|"search, read, summarize"| H["Cheap model<br/>Explorer"]
+  C -->|"write code, tests, QA"| S["Mid-tier model<br/>implementers · QA"]
+  C -->|"review, architecture, security"| O["Top model<br/>reviewer · orchestrator"]
   S -.->|"same problem rejected twice"| O
 ```
 
@@ -96,27 +96,27 @@ flowchart LR
 - **Progressive context:** a short `CLAUDE.md`, rules that load only for matching paths, skills loaded on demand, narrow briefs for subagents.
 - `usage.mjs` shows real token spend per agent, model and skill — measure instead of guessing.
 
-### ✅ Quality: skills, reviewers and proofs
+### Quality: skills, reviewers and proofs
 - **7 trigger-based skills** the agents call themselves: `orchestrate`, `quality-gate`, `independent-review`, `automated-testing`, `qa-live`, `database-migration`, `ci-delivery`.
 - The **quality gate** runs only the checks affected by the change; unknown file types are red, never silently green; agents cannot fake a result.
 - The **reviewer** can read and run tests but cannot edit files — technically, not just by instruction.
 - `VERIFIED` requires evidence, a review verdict in the same command and a fresh green gate on the current code.
 
-### 🧪 Tests and live QA on real screens
+### Tests and live QA on real screens
 - `automated-testing`: regression test first for every bug, edge-case checklist, deterministic tests, test environments that **refuse to run against production**.
 - **Web QA**: Playwright in a real browser at desktop 1440×900, laptop 1280×800, tablet 768×1024 (portrait and landscape), mobile 390×844 and 360×740, light and dark; console errors, failed requests, accessibility (axe), screenshots, visual baselines.
 - **iOS QA**: simulator matrix (small phone, large phone, iPad), dark mode, large text, XCUITest smoke, screenshots.
 - **Android QA**: emulator matrix (compact, medium, tablet), font scale 1.3–1.5, dark mode, instrumented smoke, screenshots.
 
-### 🔐 Security of the AI developer itself
+### Security of the AI developer itself
 
 ```mermaid
 flowchart LR
-  A["🤖 Agent wants to run something"] --> P{"Permissions<br/>deny / ask"}
+  A["Agent wants to run something"] --> P{"Permissions<br/>deny / ask"}
   P --> G{"Guard<br/>G-* rules"}
-  G -->|"cat .env · ssh · push to main<br/>force-push · prod compose · rm -rf ."| X["⛔ Denied"]
-  G -->|"push to a feature branch<br/>reset --hard · harness edits"| Q["✋ Asks you"]
-  G -->|"normal dev work"| OK["✅ Runs"]
+  G -->|"cat .env · ssh · push to main<br/>force-push · prod compose · rm -rf ."| X["Denied"]
+  G -->|"push to a feature branch<br/>reset --hard · harness edits"| Q["Asks you"]
+  G -->|"normal dev work"| OK["Runs"]
 ```
 
 | Blocked for the agent | Asks you first |
@@ -136,9 +136,9 @@ Fail-closed: if the guard crashes or its config is broken, calls are blocked, no
 
 ```mermaid
 flowchart TB
-  subgraph REPO["📁 Your repository"]
-    CM["📄 CLAUDE.md<br/>short global rules"]
-    TM["📄 TASKS.md<br/>generated task table"]
+  subgraph REPO["Your repository"]
+    CM["CLAUDE.md<br/>short global rules"]
+    TM["TASKS.md<br/>generated task table"]
     subgraph CL[".claude/"]
       ST["settings.json<br/>permissions · hooks"]
       CF["harness.config.json<br/>your branches · prod hosts · checks"]
