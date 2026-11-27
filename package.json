@@ -1,0 +1,33 @@
+{
+  "name": "ai-agentic-development-setup",
+  "version": "0.1.0",
+  "description": "A reusable, project-agnostic Claude Code harness: safety guard, quality gate, task tracker, agents and skills.",
+  "private": false,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "ai-agentic-setup": "bin/install.mjs"
+  },
+  "files": [
+    "bin",
+    "harness",
+    "docs",
+    "README*",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test harness/claude/hooks/tests/*.test.mjs harness/scripts/tests/*.test.mjs tests/*.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yunusmi/ai-agentic-development-setup.git"
+  },
+  "homepage": "https://github.com/yunusmi/ai-agentic-development-setup#readme",
+  "bugs": {
+    "url": "https://github.com/yunusmi/ai-agentic-development-setup/issues"
+  },
+  "keywords": ["claude-code", "ai-agents", "harness", "guardrails", "hooks"]
+}

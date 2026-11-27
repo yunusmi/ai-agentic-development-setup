@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "name": "my-project roadmap",
+  "branch": "development",
+  "limits": {
+    "maxConcurrentAgents": 4,
+    "retryBudget": 2
+  },
+  "statuses": [
+    "TODO",
+    "IN_PROGRESS",
+    "IN_REVIEW",
+    "CHANGES_REQUESTED",
+    "VERIFIED",
+    "CONFIGURED",
+    "BLOCKED",
+    "FAILED",
+    "NOT_APPLICABLE"
+  ],
+  "legacyVerified": [],
+  "markdown": { "path": "TASKS.md", "scope": "open", "phases": { "1": "Phase 1" } },
+  "questions": [],
+  "tasks": [
+    {
+      "id": "T-001",
+      "phase": 1,
+      "priority": "P1",
+      "title": "Example task - replace or delete",
+      "agent": "implementer",
+      "model": "sonnet",
+      "deps": [],
+      "owns": ["apps/api/src/example/**"],
+      "status": "TODO",
+      "acceptance": ["Describe a verifiable criterion", "Checks (gate) are green"],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    }
+  ]
+}

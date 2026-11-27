@@ -1,0 +1,29 @@
+# Runs the harness self-tests (guard, gate, tracker). Copy to .github/workflows/.
+# Actions are pinned to major-version tags; teams may pin full commit SHAs instead.
+name: Harness tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, development]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  harness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Harness tests
+        run: node --test .claude/hooks/tests/*.test.mjs scripts/harness/tests/*.test.mjs

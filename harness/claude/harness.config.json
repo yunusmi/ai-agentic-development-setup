@@ -1,0 +1,37 @@
+{
+  "$comment": "Project-specific settings for the AI agentic development harness. See docs/configuration.md. Every key is optional; omitted keys fall back to built-in defaults.",
+  "project": {
+    "name": "my-project"
+  },
+  "git": {
+    "protectedBranches": ["main", "master", "release/*"],
+    "integrationBranch": "development"
+  },
+  "secrets": {
+    "extraFiles": [],
+    "allowFiles": ["**/.env.example", "**/.env.sample", "**/.env.template"]
+  },
+  "production": {
+    "hosts": [],
+    "composeFiles": ["docker-compose.production.yml", "docker-compose.prod.yml", "compose.production.yml"],
+    "containers": [],
+    "networks": [],
+    "serverPaths": [],
+    "envMarkers": ["NODE_ENV=production", "APP_ENV=production", "RAILS_ENV=production"]
+  },
+  "docker": {
+    "protectSharedContainers": true,
+    "sharedContainerPrefixes": []
+  },
+  "agents": {
+    "reviewerType": "reviewer"
+  },
+  "gate": {
+    "packageManager": "auto",
+    "workspaceTasks": ["lint", "typecheck", "test"],
+    "rootConfigFiles": ["package.json", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "pnpm-workspace.yaml", "turbo.json", "tsconfig.json", "tsconfig.base.json", ".prettierrc", ".prettierrc.json", ".prettierignore", "eslint.config.js", "eslint.config.mjs"],
+    "noCheck": ["docs/**", "design/**", "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.webp", "**/*.svg", "**/*.ico", "**/*.gif", "**/*.pdf", ".editorconfig", ".gitattributes", ".gitignore", ".dockerignore", ".vscode/**"],
+    "extraChecks": [],
+    "manualChecks": []
+  }
+}
