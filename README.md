@@ -96,6 +96,15 @@ flowchart LR
 - **Progressive context:** a short `CLAUDE.md`, rules that load only for matching paths, skills loaded on demand, narrow briefs for subagents.
 - `usage.mjs` shows real token spend per agent, model and skill — measure instead of guessing.
 
+**Where tokens are actually saved.** In a large production monorepo the main lever turned out to be **context, not the model**. A short `CLAUDE.md`, rules that load only for matching paths, skills loaded on demand and narrow briefs for subagents cut the mandatory start-up reading of every session from **64.7k to 16.1k tokens (−75%)**.
+
+| Measured | Result |
+|---|---|
+| Start-up context per session | 64.7k → 16.1k tokens (**−75%**) |
+| Parallel agents vs. one agent, same work | **~2× faster** (−49% wall-clock) but **+72% tokens** — every agent pays its own start-up cost |
+
+That is why the orchestrator gives small tasks to a single agent and launches a parallel wave only for large ones, where speed matters and the start-up cost is a small share of the work.
+
 ### Quality: skills, reviewers and proofs
 - **7 trigger-based skills** the agents call themselves: `orchestrate`, `quality-gate`, `independent-review`, `automated-testing`, `qa-live`, `database-migration`, `ci-delivery`.
 - The **quality gate** runs only the checks affected by the change; unknown file types are red, never silently green; agents cannot fake a result.
