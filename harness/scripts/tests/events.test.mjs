@@ -107,6 +107,8 @@ const LEAKS = [
   `redis://:${S}@host`, `{"password": "${S}"}`, `password: ${S}`, `mysql --password ${S}`, `tool --api-token=${S}`, `X-Harness-Token: ${S}`,
   `secret = '${S}'`, `-----BEGIN RSA PRIVATE KEY-----\n${S}\n-----END RSA PRIVATE KEY-----`, `-----BEGIN PRIVATE KEY-----\n${S}`,
   `cookie: ${S}`,
+  // escaped characters inside the word
+  `PASSWORD=ab\\$${S} x`, `PASSWORD=ab\\&${S}`, `password: ab\\${S}`, `--token ab\\ ${S}`, `PASSWORD=ab\\"${S}`, `{\\"password\\":\\"ab\\\\${S}\\"}`, `Authorization: ApiKey ab\\$${S}`,
   `PASSWORD=ab,${S}`, `postgres://u:p@${S}@host/db`, `https://${S}@github.com/x`, `curl -d "{\\"password\\": \\"${S}\\"}"`, `{\\"api_key\\":\\"${S}\\"}`,
   `curl -H "Authorization: token ${S}"`, `Authorization: Digest a=1, b=${S}`, `Authorization: ApiKey ${S}`, `Cookie: a=1; session=${S}`, `{"Authorization": "token ${S}"}`,
   `curl -u user:${S} https://example.com`, `curl --user=user:${S} x`, `mysql -u root -p${S} db`, `mysql -p${S}`, `docker login -u u -p ${S} reg`, `sshpass -p ${S} ls`, `echo ${'S3cr3tValue'.repeat(4)}`, `echo ${'S3cr3tValue/+'.repeat(4)}==`,
@@ -121,7 +123,7 @@ test('redact keeps ordinary commands readable and is fast on hostile input', () 
   for (const ok of ['cat .env', 'git push origin feat/T-019-catalog', 'docker stop postgres', 'rm -rf apps/web/src/components/shared/dialogs/index',
     'docker compose -f docker-compose.production.yml up', 'npm run test', '9c1ea07b5bd1', '/c/Projects/MyApp2/src/components/shared/dialogs', 'feat/D-050-Windows-gate-and-more-long-names', 'mkdir -p apps/web/src', 'cp -p a b', 'https://example.com/a:b/c'])
     assert.equal(redact(ok), ok);
-  for (const evil of ['a:'.repeat(50000), 'key'.repeat(30000), 'A'.repeat(100000), '-'.repeat(100000), '"\\'.repeat(50000), 'x://'.repeat(30000)]) {
+  for (const evil of ['a:'.repeat(50000), 'key'.repeat(30000), 'A'.repeat(100000), '-'.repeat(100000), '"\\'.repeat(50000), 'x://'.repeat(30000), 'KEY=' + '\\'.repeat(50000), 'key: ' + '\\"'.repeat(50000), 'cookie:' + '\\'.repeat(50000)]) {
     const t0 = Date.now(); redact(evil);
     assert.ok(Date.now() - t0 < 200, evil.slice(0, 10));
   }
@@ -130,8 +132,13 @@ test('redact keeps ordinary commands readable and is fast on hostile input', () 
 test('an event never carries a secret, whatever field it is in', () => {
   const line = formatEvent({ type: 'x', summary: LEAKS[0], nested: { list: LEAKS } });
   assert.ok(!line.includes(S), line);
-  for (const o of [{ password: S }, { headers: { Authorization: S } }, { env: { API_KEY: S, n: 1 } }, { args: ['--password', S] }, { type: `token=${S}` }, { ts: S }])
+  for (const o of [{ password: S }, { headers: { Authorization: S } }, { env: { API_KEY: S, n: 1 } }, { args: ['--password', S] }, { type: `token=${S}` }, { ts: S }, { secret: { value: S } }, { password: [S] }])
     assert.ok(!formatEvent({ type: 'x', ...o }).includes(S), JSON.stringify(o));
+});
+
+test('counters are not secrets', () => {
+  const e = JSON.parse(formatEvent({ type: 'x', passed: 12, tokens: 1500, pin: 1, password: 1234 }));
+  assert.deepEqual([e.passed, e.tokens, e.password], [12, 1500, '***']);
 });
 
 test('hostile fields: a long ts, thousands of fields, a line cut by a crash', () => {
