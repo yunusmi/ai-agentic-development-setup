@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>История quality gate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>body{margin:0}a{color:#8ab8ff}a:hover{color:#b6d3ff}.root > :not(header):not(.toast){animation:page .28s cubic-bezier(.2,.7,.2,1) both}@keyframes page{from{opacity:0;transform:translateY(6px)}}@media (prefers-reduced-motion: reduce){.root > :not(header){animation:none}}</style>
+</helmet>
+<div class="root" style="min-height: 100vh; box-sizing: border-box; background: #0f1216; color: #e6e9ee; font-family: Inter, sans-serif; font-size: 14px; padding: 24px 32px; display: flex; flex-direction: column; gap: 24px">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; border-bottom: 1px solid #262c35; padding-bottom: 16px">
+    <h1 style="margin: 0; font-size: 22px">Moment Notes</h1>
+    <nav style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a href="Main.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Обзор</a>
+      <a href="Project.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Задачи</a>
+      <a href="Graph.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Граф</a>
+      <a href="Timeline.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Таймлайн</a>
+      <a href="Files.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Файлы</a>
+      <a href="Gate.dc.html" style="padding: 13px 14px; border-radius: 8px; background: #1f2630; color: #e6e9ee; font-weight: 600; text-decoration: none">Gate</a>
+      <a href="Guard.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Guard</a>
+      <a href="Usage.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Расход</a>
+      <a href="Notify.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Уведомления</a>
+      <a href="Settings.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Настройки</a>
+    </nav>
+  </header>
+  <section style="display: flex; flex-wrap: wrap; gap: 12px">
+    <div style="flex: 1 1 180px; background: #171b21; border: 1px solid #262c35; border-radius: 10px; padding: 14px 16px"><div style="color: #9aa4b2; font-size: 12px">Запусков сегодня</div><div style="font-size: 24px; font-weight: 700">7</div></div>
+    <div style="flex: 1 1 180px; background: #171b21; border: 1px solid #262c35; border-radius: 10px; padding: 14px 16px"><div style="color: #9aa4b2; font-size: 12px">Красных</div><div style="font-size: 24px; font-weight: 700; color: #ff8a80">3</div></div>
+    <div style="flex: 1 1 180px; background: #171b21; border: 1px solid #262c35; border-radius: 10px; padding: 14px 16px"><div style="color: #9aa4b2; font-size: 12px">Чаще всего падает</div><div style="font-size: 24px; font-weight: 700">typecheck</div><div style="color: #9aa4b2; font-size: 12px">2 раза</div></div>
+    <div style="flex: 1 1 180px; background: #171b21; border: 1px solid #262c35; border-radius: 10px; padding: 14px 16px"><div style="color: #9aa4b2; font-size: 12px">Stop-хук не отпустил агента</div><div style="font-size: 24px; font-weight: 700">2</div><div style="color: #9aa4b2; font-size: 12px">хотел закончить на красном</div></div>
+  </section>
+  <div style="overflow-x: auto; background: #171b21; border: 1px solid #262c35; border-radius: 12px">
+    <table style="width: 100%; min-width: 900px; border-collapse: collapse; text-align: left">
+      <thead><tr style="color: #9aa4b2; font-size: 12px"><th style="padding: 12px 16px">Время</th><th style="padding: 12px 16px">Кто</th><th style="padding: 12px 16px">Задача</th><th style="padding: 12px 16px">Итог</th><th style="padding: 12px 16px">Проверки</th><th style="padding: 12px 16px">Длилось</th><th style="padding: 12px 16px">Отпечаток</th></tr></thead>
+      <tbody>
+        <sc-for list="{{ runs }}" as="r" hint-placeholder-count="7">
+          <tr style="border-top: 1px solid #262c35">
+            <td style="padding: 14px 16px">{{ r.time }}</td>
+            <td style="padding: 14px 16px">{{ r.who }}</td>
+            <td style="padding: 14px 16px; font-family: 'JetBrains Mono', monospace; color: #8ab8ff">{{ r.task }}</td>
+            <td style="padding: 14px 16px; color: {{ r.color }}; font-weight: 600">{{ r.result }}</td>
+            <td style="padding: 14px 16px"><div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{ r.checks }}" as="c" hint-placeholder-count="3">
+                <span style="padding: 2px 8px; border-radius: 6px; font-size: 12px; border: 1px solid {{ c.color }}; color: {{ c.color }}">{{ c.label }}</span>
+              </sc-for>
+            </div></td>
+            <td style="padding: 14px 16px">{{ r.dur }}</td>
+            <td style="padding: 14px 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9aa4b2">{{ r.fp }}</td>
+          </tr>
+        </sc-for>
+      </tbody>
+    </table>
+  </div>
+  <div style="color: #9aa4b2; font-size: 13px">VERIFIED принимается только с зелёным запуском, чей отпечаток совпадает с текущим кодом.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":860}}'>
+class Component extends DCLogic {
+renderVals() {
+const G = '#6fcf97', X = '#ff8a80', S = '#f2a65a';
+const ck = (s) => s.split(' ').map((p) => { const [n, k] = p.split(':'); return { label: n + (k === 'x' ? ' ✕' : k === 's' ? ' пропущен' : ' ✓'), color: k === 'x' ? X : k === 's' ? S : G }; });
+const run = (time, who, task, ok, checks, dur, fp) => ({ time, who, task, result: ok === 'w' ? 'нужен waive' : ok ? 'зелёный' : 'красный', color: ok === 'w' ? S : ok ? G : X, checks: ck(checks), dur, fp });
+return { runs: [
+run('17:50', 'backend', 'T-021', false, 'lint typecheck:x test', '48 с', '9c1e…a07'),
+run('17:12', 'оркестратор', 'T-019', true, 'lint typecheck test', '1 мин 12 с', '4b7d…e21'),
+run('17:05', 'backend', 'T-019', false, 'lint typecheck test:x', '1 мин 03 с', '77aa…c90'),
+run('16:30', 'frontend', 'T-020', true, 'lint typecheck test', '52 с', 'e310…5bd'),
+run('15:40', 'implementer', 'T-017', 'w', 'lint typecheck test e2e-payments:s', '40 с', '0d2c…f4e'),
+run('15:10', 'backend', 'T-018', true, 'lint typecheck test', '47 с', 'b5c3…8d1'),
+run('15:08', 'backend', 'T-018', false, 'lint typecheck:x test', '45 с', 'a91f…12c')
+] };
+}
+}
+</script>
+</body>
+</html>

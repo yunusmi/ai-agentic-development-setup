@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Уведомления</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}a{color:#8ab8ff}a:hover{color:#b6d3ff}
+@keyframes slide{from{opacity:0;transform:translateX(24px)}}
+.note{animation:slide .4s cubic-bezier(.2,.7,.2,1) both}
+@keyframes badge{0%{transform:scale(0)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
+.badge{transform-origin:center;animation:badge .4s .3s cubic-bezier(.2,.7,.2,1) both}
+.root > :not(header){animation:page .28s cubic-bezier(.2,.7,.2,1) both}
+@keyframes page{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion: reduce){.note,.badge,.root > :not(header){animation:none}}
+</style>
+</helmet>
+<div class="root" style="min-height: 100vh; box-sizing: border-box; background: #0f1216; color: #e6e9ee; font-family: Inter, sans-serif; font-size: 14px; padding: 24px 32px; display: flex; flex-direction: column; gap: 24px">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; border-bottom: 1px solid #262c35; padding-bottom: 16px">
+    <h1 style="margin: 0; font-size: 22px">Moment Notes</h1>
+    <nav style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a href="Main.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Обзор</a>
+      <a href="Project.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Задачи</a>
+      <a href="Graph.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Граф</a>
+      <a href="Timeline.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Таймлайн</a>
+      <a href="Files.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Файлы</a>
+      <a href="Gate.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Gate</a>
+      <a href="Guard.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Guard</a>
+      <a href="Usage.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Расход</a>
+      <a href="Notify.dc.html" style="padding: 13px 14px; border-radius: 8px; background: #1f2630; color: #e6e9ee; font-weight: 600; text-decoration: none">Уведомления</a>
+      <a href="Settings.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Настройки</a>
+    </nav>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+    <section style="flex: 3 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 16px">Так это выглядит, когда дашборд свёрнут</h2>
+      <div style="background: #171b21; border: 1px solid #262c35; border-radius: 12px; overflow: hidden">
+        <div style="display: flex; gap: 2px; padding: 8px 8px 0; background: #0a0c0f; overflow-x: auto">
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 240px; padding: 10px 14px; background: #171b21; border-radius: 10px 10px 0 0">
+            <span style="position: relative; width: 18px; height: 18px; flex-shrink: 0">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M 1 4 L 7 4 C 10 4 10 9 13 9 M 1 9 L 13 9 M 1 14 L 7 14 C 10 14 10 9 13 9" fill="none" stroke="#8ab8ff" stroke-width="1.8" stroke-linecap="round"></path><circle cx="15" cy="9" r="2" fill="#e6e9ee"></circle></svg>
+              <sc-if value="{{ count }}" hint-placeholder-val="{{ true }}">
+                <span class="badge" style="position: absolute; right: -7px; top: -7px; min-width: 14px; height: 14px; padding: 0 3px; box-sizing: border-box; border-radius: 7px; background: #ff5c50; color: #ffffff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center">{{ count }}</span>
+              </sc-if>
+            </span>
+            <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ tabTitle }}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 180px; padding: 10px 14px; color: #9aa4b2">
+            <span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 3px; background: #3a4351"></span>Другая вкладка
+          </div>
+        </div>
+        <div style="position: relative; height: 340px; background: #12161b">
+          <div style="position: absolute; left: 24px; top: 24px; color: #9aa4b2; font-size: 13px; max-width: 300px; line-height: 1.6">Ты в другом окне. Блокер появился: на вкладке выросла цифра, в углу экрана всплыло уведомление.</div>
+          <sc-if value="{{ show }}" hint-placeholder-val="{{ true }}">
+            <div class="note" role="status" style="position: absolute; right: 20px; top: 20px; width: 340px; max-width: calc(100% - 40px); box-sizing: border-box; background: #232a34; border: 1px solid #3a4351; border-radius: 12px; padding: 14px 16px; box-shadow: 0 16px 40px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 8px; color: #9aa4b2; font-size: 12px">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 18 18"><path d="M 1 4 L 7 4 C 10 4 10 9 13 9 M 1 9 L 13 9 M 1 14 L 7 14 C 10 14 10 9 13 9" fill="none" stroke="#8ab8ff" stroke-width="1.8" stroke-linecap="round"></path><circle cx="15" cy="9" r="2" fill="#e6e9ee"></circle></svg>
+                Harness · Moment Notes · сейчас
+              </div>
+              <div style="font-weight: 600">{{ note.title }}</div>
+              <div style="color: #c7ced8; font-size: 13px">{{ note.body }}</div>
+              <div style="display: flex; gap: 8px; padding-top: 4px">
+                <a href="Project.dc.html" style="min-height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 8px; background: #8ab8ff; color: #0f1216; font-weight: 600; text-decoration: none">Открыть</a>
+                <button type="button" onClick="{{ dismiss }}" style="min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #3a4351; background: transparent; color: #e6e9ee; font: inherit; cursor: pointer">Позже</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{ samples }}" as="s" hint-placeholder-count="3">
+          <button type="button" onClick="{{ s.fire }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #3a4351; background: #171b21; color: #e6e9ee; font: inherit; cursor: pointer">{{ s.label }}</button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="flex: 2 1 360px; min-width: 0; background: #171b21; border: 1px solid #262c35; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0 0 8px; font-size: 16px">Когда уведомлять</h2>
+      <sc-for list="{{ rules }}" as="r" hint-placeholder-count="6">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid #262c35; padding: 6px 0">
+          <span><span style="display: block">{{ r.label }}</span><span style="color: #9aa4b2; font-size: 12px">{{ r.sub }}</span></span>
+          <button type="button" role="switch" aria-checked="{{ r.on }}" aria-label="{{ r.label }}" onClick="{{ r.toggle }}" style="flex-shrink: 0; width: 52px; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center">
+            <span style="width: 44px; height: 24px; border-radius: 12px; background: {{ r.track }}; display: flex; align-items: center; padding: 3px; box-sizing: border-box; justify-content: {{ r.side }}; transition: background .15s"><span style="width: 18px; height: 18px; border-radius: 50%; background: #ffffff"></span></span>
+          </button>
+        </div>
+      </sc-for>
+      <div style="border-top: 1px solid #262c35; padding: 12px 0 4px; color: #9aa4b2; font-size: 13px; line-height: 1.6">Тихие часы 23:00–08:00. Без звука. Приходят, только когда вкладка в фоне. Одинаковые события за минуту склеиваются в одно.</div>
+      <button type="button" style="min-height: 44px; margin-top: 8px; border: 0; border-radius: 8px; background: #8ab8ff; color: #0f1216; font: inherit; font-weight: 600; cursor: pointer">Разрешить уведомления в браузере</button>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+state = { show: true, kind: 0, off: { verified: true, guard: true } };
+componentWillUnmount() { clearTimeout(this.t); }
+renderVals() {
+const kinds = [
+{ label: 'Блокер', title: 'Блокер: T-017 Оплата печати', body: '2 попытки из 2 израсходованы. Нужно твоё решение.', tab: '(1) Блокер · Moment Notes', count: 1 },
+{ label: 'Агент молчит', title: 'frontend молчит 12 минут', body: 'T-022 Экран выбора рамки. Проверь сессию.', tab: '(2) Агент молчит · Moment Notes', count: 2 },
+{ label: 'Волна завершена', title: 'Волна 3 завершена', body: '3 задачи на ревью, 1 ждёт тебя.', tab: '(1) Волна готова · Moment Notes', count: 1 }
+];
+const k = kinds[this.state.kind];
+const fire = (i) => () => { this.setState({ show: false, kind: i }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ show: true }), 60); };
+const defs = [
+['blocker', 'Блокер', 'бюджет переделок исчерпан или нужен доступ'],
+['silent', 'Агент молчит', 'нет сигнала дольше 10 минут'],
+['review', 'Задача ждёт тебя', 'вердикт ревью или решение владельца'],
+['wave', 'Волна завершена', 'все задачи волны на ревью или готовы'],
+['verified', 'Задача проверена', 'VERIFIED с доказательствами'],
+['guard', 'Отказ guard', 'по умолчанию только в журнале']
+];
+const off = this.state.off;
+const rules = defs.map(([id, label, sub]) => { const on = !off[id]; return { label, sub, on: on ? 'true' : 'false', track: on ? '#3d8bfd' : '#3a4351', side: on ? 'flex-end' : 'flex-start', toggle: () => this.setState({ off: { ...off, [id]: on } }) }; });
+return {
+show: this.state.show, note: k, tabTitle: this.state.show ? k.tab : 'Moment Notes', count: this.state.show ? k.count : 0,
+dismiss: () => this.setState({ show: false }),
+samples: kinds.map((x, i) => ({ label: 'Пример: ' + x.label.toLowerCase(), fire: fire(i) })),
+rules
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Задачи проекта</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>body{margin:0}a{color:#8ab8ff}a:hover{color:#b6d3ff}.root > :not(header):not(.toast){animation:page .28s cubic-bezier(.2,.7,.2,1) both}@keyframes page{from{opacity:0;transform:translateY(6px)}}@media (prefers-reduced-motion: reduce){.root > :not(header){animation:none}}</style>
+</helmet>
+<div class="root" style="min-height: 100vh; box-sizing: border-box; background: #0f1216; color: #e6e9ee; font-family: Inter, sans-serif; font-size: 14px; padding: 28px 32px; display: flex; flex-direction: column; gap: 20px">
+  <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <h1 style="margin: 0; font-size: 22px">Moment Notes</h1>
+      <nav style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a href="Main.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Обзор</a>
+      <a href="Project.dc.html" style="padding: 13px 14px; border-radius: 8px; background: #1f2630; color: #e6e9ee; font-weight: 600; text-decoration: none">Задачи</a>
+      <a href="Graph.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Граф</a>
+      <a href="Timeline.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Таймлайн</a>
+      <a href="Files.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Файлы</a>
+      <a href="Gate.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Gate</a>
+      <a href="Guard.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Guard</a>
+      <a href="Usage.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Расход</a>
+      <a href="Notify.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Уведомления</a>
+      <a href="Settings.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Настройки</a>
+    </nav>
+    </div>
+    <div style="color: #9aa4b2; font-size: 13px">Ветка development · слоты агентов 2 из 4 · готово 8 из 14 · демо-данные</div>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+    <div style="flex: 999 1 640px; min-width: 0; overflow-x: auto">
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(170px, 1fr)); gap: 12px">
+        <sc-for list="{{ columns }}" as="c" hint-placeholder-count="5">
+          <section style="display: flex; flex-direction: column; gap: 10px">
+            <h2 style="margin: 0; font-size: 13px; padding-bottom: 8px; border-bottom: 2px solid {{ c.color }}">{{ c.name }} · {{ c.count }}</h2>
+            <sc-for list="{{ c.tasks }}" as="t" hint-placeholder-count="2">
+              <button type="button" onClick="{{ t.pick }}" style="text-align: left; font: inherit; color: #e6e9ee; cursor: pointer; background: #171b21; border: 1px solid {{ t.border }}; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-height: 44px">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8ab8ff">{{ t.id }}</span>
+                <span style="font-weight: 600">{{ t.title }}</span>
+                <span style="font-size: 12px; color: #9aa4b2">{{ t.meta }}</span>
+              </button>
+            </sc-for>
+            <sc-if value="{{ c.more }}" hint-placeholder-val="{{ false }}">
+              <div style="font-size: 12px; color: #9aa4b2">{{ c.more }}</div>
+            </sc-if>
+          </section>
+        </sc-for>
+      </div>
+    </div>
+    <aside style="flex: 1 1 320px; box-sizing: border-box; background: #171b21; border: 1px solid #262c35; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8ab8ff">{{ sel.id }}</div>
+        <h2 style="margin: 4px 0; font-size: 18px">{{ sel.title }}</h2>
+        <div style="color: #9aa4b2; font-size: 13px">{{ sel.meta }}</div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; font-size: 13px">
+        <div><div style="color: #9aa4b2">Зависит от</div>{{ sel.deps }}</div>
+        <div><div style="color: #9aa4b2">Попытки исправления</div>{{ sel.retries }}</div>
+      </div>
+      <div style="font-size: 13px"><div style="color: #9aa4b2">Зона файлов (owns)</div><code style="font-family: 'JetBrains Mono', monospace; overflow-wrap: anywhere">{{ sel.owns }}</code></div>
+      <div style="font-size: 13px"><div style="color: #9aa4b2">Критерии приёмки</div>{{ sel.accept }}</div>
+      <div style="font-size: 13px"><div style="color: #9aa4b2">Доказательства и блокеры</div>{{ sel.proof }}</div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+state = { picked: 'T-021' };
+renderVals() {
+const task = (id, title, meta, deps, owns, accept, proof, retries) => ({ id, title, meta, deps, owns, accept, proof, retries: retries || '0 из 2' });
+const cols = [
+['Осталось', 2, '#4a5464', [
+task('T-024', 'Письмо о заказе', 'ждёт T-021', 'T-021', 'apps/api/src/mail/**', 'Письмо уходит после оплаты', 'Пока нет'),
+task('T-025', 'Админка заказов', 'ждёт T-021, T-022', 'T-021, T-022', 'apps/web/src/admin/**', 'Видны статус и состав заказа', 'Пока нет')]],
+['В работе', 2, '#6ea8fe', [
+task('T-021', 'API корзины', 'backend · 18 мин', 'T-018', 'apps/api/src/cart/**', 'Добавление, удаление, пересчёт суммы; тесты зелёные', 'Пока нет'),
+task('T-022', 'Экран выбора рамки', 'frontend · нет сигнала 12 мин', 'T-018', 'apps/web/src/frames/**', 'Три рамки, превью фото, адаптив', 'Пока нет')]],
+['Ревью', 1, '#c3a6ff', [
+task('T-019', 'Каталог рамок', 'gate зелёный', 'T-018', 'apps/api/src/catalog/**', 'Список рамок с ценами', 'typecheck и тесты прошли; ждёт вердикт ревьюера', '1 из 2')]],
+['Блокер', 1, '#ff8a80', [
+task('T-017', 'Оплата печати', 'нужен владелец', 'T-012', 'apps/api/src/payments/**', 'Тестовый платёж проходит', 'Нет доступа к тестовому кабинету провайдера', '2 из 2')]],
+['Готово', 8, '#6fcf97', [
+task('T-018', 'Схема заказов', 'проверено', 'T-012', 'apps/api/prisma/**', 'Миграция применяется на пустой базе', 'gate green, ревью пройдено'),
+task('T-012', 'Модель товара', 'проверено', 'нет', 'apps/api/src/products/**', 'CRUD и тесты', 'gate green, ревью пройдено'),
+task('T-011', 'Дизайн витрины', 'проверено', 'нет', 'design/shop/**', 'Макеты согласованы', 'waive-gate: только макеты')], 'и ещё 5']
+];
+const picked = this.state.picked;
+let sel = null;
+const columns = cols.map(([name, count, color, tasks, more]) => ({
+name, count, color, more: more || '',
+tasks: tasks.map((t) => {
+if (t.id === picked) sel = t;
+return { ...t, border: t.id === picked ? '#6ea8fe' : '#262c35', pick: () => this.setState({ picked: t.id }) };
+})
+}));
+return { columns, sel };
+}
+}
+</script>
+</body>
+</html>

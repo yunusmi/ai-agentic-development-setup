@@ -1,0 +1,767 @@
+{
+  "version": 1,
+  "name": "Дашборд харнесса",
+  "branch": "development",
+  "limits": {
+    "maxConcurrentAgents": 4,
+    "retryBudget": 2
+  },
+  "statuses": [
+    "TODO",
+    "IN_PROGRESS",
+    "IN_REVIEW",
+    "CHANGES_REQUESTED",
+    "VERIFIED",
+    "CONFIGURED",
+    "BLOCKED",
+    "FAILED",
+    "NOT_APPLICABLE"
+  ],
+  "legacyVerified": [],
+  "markdown": {
+    "path": "TASKS.md",
+    "scope": "open",
+    "phases": {
+      "1": "Данные и guard",
+      "2": "Сервер и каркас",
+      "3": "Экраны",
+      "4": "Настройки",
+      "5": "Поставка"
+    }
+  },
+  "questions": [
+    {
+      "id": "Q-1",
+      "text": "Ветка интеграции для дашборда: development или отдельная feat/dashboard?",
+      "status": "open"
+    },
+    {
+      "id": "Q-2",
+      "text": "Нужна ли светлая тема в цветах Moment Notes в первой версии?",
+      "status": "open"
+    },
+    {
+      "id": "Q-3",
+      "text": "На каком проекте проверять дашборд на настоящих данных: Moment Notes или Chronos?",
+      "status": "open"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "D-001",
+      "phase": 1,
+      "priority": "P1",
+      "title": "Журнал событий: запись, чтение, маскирование секретов",
+      "agent": "backend",
+      "model": "sonnet",
+      "deps": [],
+      "owns": [
+        "harness/scripts/lib/events.mjs",
+        "harness/claude/hooks/lib/event-log.mjs",
+        "harness/scripts/tests/events.test.mjs"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "appendEvent(root, event) пишет одну строку JSON одним appendFileSync, не длиннее 4 КБ, и никогда не бросает исключений",
+        "Журнал пишется в основной checkout через git common dir, а не в worktree агента",
+        "Ротация: больше 10 МБ — переименование в events.1.jsonl, хранится одна прошлая часть",
+        "readTail(root, {maxBytes, since}) читает с конца и пропускает битые строки",
+        "redact() скрывает KEY=..., Bearer ..., пароли в URL, длинные base64 и hex; тест на фикстурах с секретами",
+        "hooks/lib/event-log.mjs не импортирует ничего из scripts/; тест проверяет, что оба модуля пишут одинаковый формат",
+        "Тест: 8 параллельных процессов по 200 записей — ни одной перемешанной строки"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-002",
+      "phase": 1,
+      "priority": "P1",
+      "title": "Guard пишет решения deny и ask и сигналы агентов",
+      "agent": "backend",
+      "model": "sonnet",
+      "deps": [
+        "D-001"
+      ],
+      "owns": [
+        "harness/claude/hooks/guard.mjs",
+        "harness/claude/hooks/tests/guard-events.test.mjs"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Событие guard.decision только для deny и ask: rule, tool, summary после redact, agentType, task из ветки feat/T-NNN-*",
+        "agent.heartbeat не чаще раза в 30 секунд на agent_id",
+        "Ошибка записи журнала не меняет решение guard и не замедляет его больше чем на 20 мс",
+        "Все существующие тесты guard и adversarial зелёные"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-003",
+      "phase": 1,
+      "priority": "P1",
+      "title": "Gate пишет запуски, блокировки Stop-хука, старт и стоп агентов",
+      "agent": "backend",
+      "model": "sonnet",
+      "deps": [
+        "D-001",
+        "D-050"
+      ],
+      "owns": [
+        "harness/scripts/gate.mjs",
+        "harness/scripts/tests/gate-events.test.mjs"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "gate.run: ok, checks (имя, ok, skipped), durationMs, первые 12 символов отпечатка, task",
+        "gate.block, когда stop-hook не отпустил агента; agent.start и agent.stop из subagent-start и stop-hook",
+        "gate.json и доказательства VERIFIED работают как раньше; существующие тесты gate зелёные"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-004",
+      "phase": 1,
+      "priority": "P1",
+      "title": "tasks.mjs пишет смены статусов и получает команду ping",
+      "agent": "backend",
+      "model": "sonnet",
+      "deps": [
+        "D-001"
+      ],
+      "owns": [
+        "harness/scripts/tasks.mjs",
+        "harness/scripts/tests/tasks-events.test.mjs"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "task.add, task.claim, task.status пишутся только после успешной мутации под замком",
+        "Новая команда: tasks.mjs ping <id> --agent <name> [--runner codex] пишет agent.heartbeat и ничего не меняет в roadmap.json",
+        "Существующие тесты tasks зелёные"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-005",
+      "phase": 1,
+      "priority": "P1",
+      "title": "Сборка состояния проекта для дашборда (state.mjs)",
+      "agent": "backend",
+      "model": "sonnet",
+      "deps": [
+        "D-001"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/state.mjs",
+        "harness/scripts/dashboard/tests/state.test.mjs",
+        "harness/scripts/dashboard/tests/fixtures/**"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "buildState(root) возвращает задачи, волны и критический путь через tasks-core.graph, готовые задачи через ready, gate.json, хвост журнала, роли и модели из agents/*.md, worktree из git worktree list",
+        "Агент считается молчащим, если задача IN_PROGRESS, а последний сигнал старше 10 минут; сигнал = событие, коммит в ветке или mtime изменённых файлов worktree",
+        "Карта файлов: для каждой папки из git ls-files — владелец по owns и статус; пересечения через globsOverlap",
+        "Логика трекера не переписывается, только вызывается; фикстуры повторяют демо-данные макета",
+        "Без журнала состояние собирается, события = пустой список с пометкой eventsMissing"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-006",
+      "phase": 2,
+      "priority": "P1",
+      "title": "HTTP-сервер: API, SSE, защита",
+      "agent": "backend",
+      "model": "sonnet",
+      "deps": [
+        "D-005"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/server.mjs",
+        "harness/scripts/dashboard/tests/server.test.mjs"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Слушает только 127.0.0.1, порт 4177 по умолчанию, --port, --open; занятый порт — понятная ошибка",
+        "GET /api/state, GET /api/stream (SSE: state, event), GET /api/usage?since= с кэшем 60 с через usage.aggregate",
+        "Host только 127.0.0.1:<port> или localhost:<port>, иначе 421; без CORS-заголовков; CSP default-src self",
+        "Статика только из public/, .. и symlink — 404",
+        "POST /api/settings/* отвечает 501 до задачи D-020",
+        "fs.watch со склейкой 150 мс плюс опрос mtime раз в 2 с; тест обновления на Linux и Windows"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-007",
+      "phase": 2,
+      "priority": "P1",
+      "title": "Каркас интерфейса: меню, роутинг, тема, загрузка, переходы",
+      "agent": "frontend",
+      "model": "sonnet",
+      "deps": [
+        "D-005"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/public/index.html",
+        "harness/scripts/dashboard/public/styles.css",
+        "harness/scripts/dashboard/public/app.js",
+        "harness/scripts/dashboard/public/lib/**",
+        "harness/scripts/dashboard/public/fonts/**"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Hash-роутинг #/overview и так далее, экран = модуль screens/<name>.js с render(state, root)",
+        "Цвета, отступы и шрифты из макета Claude Design; Inter и JetBrains Mono локально (OFL)",
+        "Загрузка: не меньше 2 с, закрывается после /api/state, не больше 4 с, дальше скелетоны",
+        "Переход между экранами 280 мс, шапка неподвижна; prefers-reduced-motion выключает всё движение",
+        "Подключение к SSE с переподключением; данные выводятся только через textContent",
+        "Ctrl K открывает пустой контейнер поиска (наполняет D-019); g o / g t / g f и ? работают вне полей ввода"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-010",
+      "phase": 3,
+      "priority": "P2",
+      "title": "Экран «Обзор»",
+      "agent": "frontend",
+      "model": "sonnet",
+      "deps": [
+        "D-006",
+        "D-007"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/public/screens/overview.js"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "5 ключевых цифр, прогресс по фазам, «Требует тебя», агенты с пульсом, что осталось, лента событий",
+        "Анимации как в макете, тост об отказе guard и блокере",
+        "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
+        "Проверено qa-live на 1440, 768 и 390 px"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-011",
+      "phase": 3,
+      "priority": "P2",
+      "title": "Экран «Задачи»",
+      "agent": "frontend",
+      "model": "sonnet",
+      "deps": [
+        "D-006",
+        "D-007"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/public/screens/tasks.js"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Колонки по статусам, карточка задачи: owns, зависимости, приёмка, доказательства, попытки",
+        "Смена статуса по SSE — карточка плавно переезжает",
+        "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
+        "Проверено qa-live на 1440, 768 и 390 px"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-012",
+      "phase": 3,
+      "priority": "P2",
+      "title": "Экран «Граф»",
+      "agent": "frontend",
+      "model": "sonnet",
+      "deps": [
+        "D-006",
+        "D-007"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/public/screens/graph.js"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Задачи фазы со стрелками, волны, критический путь выделен",
+        "Раскладка из graph(), без внешних библиотек; SVG с подписями доступен скринридеру",
+        "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
+        "Проверено qa-live на 1440, 768 и 390 px"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-013",
+      "phase": 3,
+      "priority": "P2",
+      "title": "Экран «Таймлайн» с повтором волны",
+      "agent": "frontend",
+      "model": "sonnet",
+      "deps": [
+        "D-006",
+        "D-007"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/public/screens/timeline.js"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Полосы работы агентов за выбранный день из событий",
+        "Повтор: 4 часа за 8 с, пауза, ползунок, список работавших в выбранный момент",
+        "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
+        "Проверено qa-live на 1440, 768 и 390 px"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-014",
+      "phase": 3,
+      "priority": "P2",
+      "title": "Экран «Файлы»",
+      "agent": "frontend",
+      "model": "sonnet",
+      "deps": [
+        "D-006",
+        "D-007"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/public/screens/files.js"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Дерево папок с владельцами и статусами",
+        "Блоки «Пересечение» и «Без владельца»",
+        "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
+        "Проверено qa-live на 1440, 768 и 390 px"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-015",
+      "phase": 3,
+      "priority": "P2",
+      "title": "Экран «Gate»",
+      "agent": "frontend",
+      "model": "sonnet",
+      "deps": [
+        "D-006",
+        "D-007"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/public/screens/gate.js"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "История запусков с проверками, что падает чаще, блокировки Stop-хука",
+        "Без журнала — только последний запуск из gate.json и подсказка",
+        "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
+        "Проверено qa-live на 1440, 768 и 390 px"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-016",
+      "phase": 3,
+      "priority": "P2",
+      "title": "Экран «Guard»",
+      "agent": "frontend",
+      "model": "sonnet",
+      "deps": [
+        "D-006",
+        "D-007"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/public/screens/guard.js"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Таблица отказов и запросов, фильтры по решению и правилу",
+        "Значения секретов не выводятся",
+        "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
+        "Проверено qa-live на 1440, 768 и 390 px"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-017",
+      "phase": 3,
+      "priority": "P2",
+      "title": "Экран «Расход»",
+      "agent": "frontend",
+      "model": "sonnet",
+      "deps": [
+        "D-006",
+        "D-007"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/public/screens/usage.js"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Токены по агентам и моделям, доля от всего, период",
+        "Пометка, что Codex не учитывается",
+        "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
+        "Проверено qa-live на 1440, 768 и 390 px"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-018",
+      "phase": 3,
+      "priority": "P2",
+      "title": "Уведомления и счётчик на вкладке",
+      "agent": "frontend",
+      "model": "sonnet",
+      "deps": [
+        "D-006",
+        "D-007"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/public/screens/notify.js",
+        "harness/scripts/dashboard/public/notify/**"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Web Notifications только по кнопке и только когда вкладка в фоне; клик открывает задачу",
+        "Правила по умолчанию: блокер, агент молчит, ждёт владельца, волна завершена; склейка за 60 с; тихие часы",
+        "document.title с (N) и favicon с бейджем на canvas; настройки в localStorage под try/catch"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-019",
+      "phase": 3,
+      "priority": "P2",
+      "title": "Поиск Ctrl K",
+      "agent": "frontend",
+      "model": "sonnet",
+      "deps": [
+        "D-007"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/public/palette/**"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Задачи, агенты, экраны, действия; фильтр по вводу; стрелки и Enter",
+        "Действия только копируют команды в буфер, ничего не запускают"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-020",
+      "phase": 4,
+      "priority": "P1",
+      "title": "Запись настроек: preview, apply, токен",
+      "agent": "backend",
+      "model": "sonnet",
+      "deps": [
+        "D-006"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/settings.mjs",
+        "harness/scripts/dashboard/server.mjs",
+        "harness/scripts/dashboard/tests/settings.test.mjs"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Белый список полей: model в agents/*.md (haiku, sonnet, opus, inherit), limits.maxConcurrentAgents 1–12, limits.retryBudget 0–5, gate.workspaceTasks; любое другое поле — 400",
+        "apply работает только с --allow-writes; токен 32 байта печатается в терминал, живёт в памяти, сравнивается через timingSafeEqual",
+        "POST требует Origin сервера, Content-Type application/json и X-Harness-Token",
+        "Атомарная запись, roadmap.json под withLock, проверка loadConfig и validate после записи, откат при ошибке",
+        "Событие settings.change в журнал"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-021",
+      "phase": 4,
+      "priority": "P2",
+      "title": "Экран «Настройки»",
+      "agent": "frontend",
+      "model": "sonnet",
+      "deps": [
+        "D-020",
+        "D-007"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/public/screens/settings.js"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Модели по ролям, лимиты, проверки gate, безопасность только для чтения",
+        "Ввод токена, diff перед сохранением, сообщение «применится с новой сессии»"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-022",
+      "phase": 1,
+      "priority": "P1",
+      "title": "Правило guard G-DASHBOARD",
+      "agent": "backend",
+      "model": "opus",
+      "deps": [],
+      "owns": [
+        "harness/claude/hooks/lib/policy.mjs",
+        "harness/claude/hooks/tests/dashboard-rule.test.mjs"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Субагент запускает dashboard/server.mjs с --allow-writes — deny; главная сессия — ask",
+        "Команда агента с /api/settings/apply или X-Harness-Token — deny (curl, wget, node -e, python -c, PowerShell)",
+        "Все существующие тесты guard и adversarial зелёные"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-030",
+      "phase": 5,
+      "priority": "P2",
+      "title": "Установка флагом --with-dashboard",
+      "agent": "backend",
+      "model": "sonnet",
+      "deps": [
+        "D-006",
+        "D-007"
+      ],
+      "owns": [
+        "bin/install.mjs",
+        "tests/install.test.mjs"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "--with-dashboard копирует harness/scripts/dashboard в scripts/harness/dashboard",
+        "--dry-run показывает план; повторный запуск безопасен; тесты установщика зелёные"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-031",
+      "phase": 5,
+      "priority": "P2",
+      "title": "Документация дашборда",
+      "agent": "implementer",
+      "model": "sonnet",
+      "deps": [
+        "D-020",
+        "D-022"
+      ],
+      "owns": [
+        "docs/dashboard.md",
+        "README.md",
+        "README.ru.md",
+        "CHANGELOG.md",
+        "docs/security-model.md"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "docs/dashboard.md: запуск, экраны, журнал событий, запись настроек, ограничения",
+        "README (EN и RU): раздел и скриншот",
+        "security-model: G-DASHBOARD и модель угроз дашборда"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-032",
+      "phase": 5,
+      "priority": "P2",
+      "title": "CI: тесты дашборда и Windows",
+      "agent": "implementer",
+      "model": "sonnet",
+      "deps": [
+        "D-006",
+        "D-050"
+      ],
+      "owns": [
+        ".github/workflows/ci.yml",
+        "package.json"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "npm test включает harness/scripts/dashboard/tests/*.test.mjs",
+        "Матрица CI добавляет windows-latest хотя бы для Node 20"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-040",
+      "phase": 5,
+      "priority": "P2",
+      "title": "Живая проверка всех экранов",
+      "agent": "qa",
+      "model": "sonnet",
+      "deps": [
+        "D-010",
+        "D-011",
+        "D-012",
+        "D-013",
+        "D-014",
+        "D-015",
+        "D-016",
+        "D-017",
+        "D-018",
+        "D-019",
+        "D-021"
+      ],
+      "owns": [
+        "harness/scripts/dashboard/tests/qa/**"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "Скриншоты каждого экрана на 1440, 768 и 390 px, светлая и тёмная схема ОС",
+        "Нет ошибок консоли и упавших запросов; axe без серьёзных нарушений",
+        "Проверка с prefers-reduced-motion"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    },
+    {
+      "id": "D-050",
+      "phase": 1,
+      "priority": "P1",
+      "title": "Windows: gate запускает npm, pnpm и yarn; существующие тесты guard и gate зелёные",
+      "agent": "backend",
+      "model": "opus",
+      "deps": [],
+      "owns": [
+        "harness/scripts/gate.mjs",
+        "harness/scripts/tests/gate.test.mjs",
+        "harness/scripts/tests/gate-windows.test.mjs",
+        "harness/claude/hooks/tests/adversarial.test.mjs",
+        "harness/claude/hooks/tests/config.test.mjs",
+        "harness/claude/hooks/tests/guard.test.mjs",
+        "harness/claude/hooks/tests/hardening.test.mjs",
+        "harness/claude/hooks/tests/review-regressions.test.mjs"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "На Windows gate.mjs run выполняет скрипты npm, pnpm и yarn (раньше ENOENT)",
+        "npm test на Windows без падений",
+        "правила guard не ослаблены, поведение на Linux и macOS прежнее"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
+    }
+  ]
+}

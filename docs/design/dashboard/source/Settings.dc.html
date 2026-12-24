@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Настройки харнесса</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>body{margin:0}a{color:#8ab8ff}a:hover{color:#b6d3ff}.root > :not(header):not(.toast){animation:page .28s cubic-bezier(.2,.7,.2,1) both}@keyframes page{from{opacity:0;transform:translateY(6px)}}@media (prefers-reduced-motion: reduce){.root > :not(header){animation:none}}</style>
+</helmet>
+<div class="root" style="min-height: 100vh; box-sizing: border-box; background: #0f1216; color: #e6e9ee; font-family: Inter, sans-serif; font-size: 14px; padding: 24px 32px; display: flex; flex-direction: column; gap: 24px">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; border-bottom: 1px solid #262c35; padding-bottom: 16px">
+    <h1 style="margin: 0; font-size: 22px">Moment Notes</h1>
+    <nav style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a href="Main.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Обзор</a>
+      <a href="Project.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Задачи</a>
+      <a href="Graph.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Граф</a>
+      <a href="Timeline.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Таймлайн</a>
+      <a href="Files.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Файлы</a>
+      <a href="Gate.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Gate</a>
+      <a href="Guard.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Guard</a>
+      <a href="Usage.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Расход</a>
+      <a href="Notify.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Уведомления</a>
+      <a href="Settings.dc.html" style="padding: 13px 14px; border-radius: 8px; background: #1f2630; color: #e6e9ee; font-weight: 600; text-decoration: none">Настройки</a>
+    </nav>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+    <section style="flex: 2 1 560px; min-width: 0; background: #171b21; border: 1px solid #262c35; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px">Модели по ролям</h2>
+      <div style="color: #9aa4b2; font-size: 13px; padding-bottom: 8px">Пишется в <code>.claude/agents/*.md</code>. Действует с новой сессии.</div>
+      <sc-for list="{{ roles }}" as="r" hint-placeholder-count="7">
+        <label style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid #262c35; padding: 8px 0">
+          <span><span style="font-weight: 600">{{ r.name }}</span> <span style="color: #9aa4b2; font-size: 13px">{{ r.job }}</span></span>
+          <select value="{{ r.model }}" onChange="{{ r.change }}" style="min-height: 44px; min-width: 140px; background: #0f1216; color: #e6e9ee; border: 1px solid {{ r.border }}; border-radius: 8px; padding: 0 10px; font: inherit">
+            <option value="haiku">haiku</option>
+            <option value="sonnet">sonnet</option>
+            <option value="opus">opus</option>
+          </select>
+        </label>
+      </sc-for>
+    </section>
+
+    <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <section style="background: #171b21; border: 1px solid #262c35; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 16px">Лимиты и проверки</h2>
+        <label style="display: flex; justify-content: space-between; align-items: center; gap: 12px">Агентов параллельно<input type="number" min="1" max="12" value="4" style="width: 72px; min-height: 44px; background: #0f1216; color: #e6e9ee; border: 1px solid #3a4351; border-radius: 8px; padding: 0 10px; font: inherit"></label>
+        <label style="display: flex; justify-content: space-between; align-items: center; gap: 12px">Попыток исправления<input type="number" min="0" max="5" value="2" style="width: 72px; min-height: 44px; background: #0f1216; color: #e6e9ee; border: 1px solid #3a4351; border-radius: 8px; padding: 0 10px; font: inherit"></label>
+        <label style="display: flex; flex-direction: column; gap: 6px">Проверки quality gate<input type="text" value="lint, typecheck, test" style="min-height: 44px; background: #0f1216; color: #e6e9ee; border: 1px solid #3a4351; border-radius: 8px; padding: 0 10px; font: inherit"></label>
+      </section>
+
+      <section style="background: #171b21; border: 1px solid #5a3b32; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 16px">Безопасность · только чтение</h2>
+        <div>Защищённые ветки: <code>main, master, release/*</code></div>
+        <div>Прод-хосты: не заданы</div>
+        <div style="color: #9aa4b2; font-size: 13px">Меняется только в редакторе, руками владельца.</div>
+      </section>
+
+      <section style="background: #171b21; border: 1px solid #262c35; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 16px">Что изменится</h2>
+        <pre style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px; white-space: pre-wrap">{{ diff }}</pre>
+        <button type="button" style="min-height: 44px; border: 0; border-radius: 8px; background: #8ab8ff; color: #0f1216; font: inherit; font-weight: 600; cursor: pointer">Подтвердить и сохранить</button>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+state = { models: {} };
+renderVals() {
+const base = [
+['Explore', 'поиск по коду', 'haiku'], ['implementer', 'общий исполнитель', 'sonnet'], ['backend', 'сервер', 'sonnet'],
+['frontend', 'веб', 'sonnet'], ['mobile', 'iOS и Android', 'sonnet'], ['qa', 'живая проверка', 'sonnet'], ['reviewer', 'независимое ревью', 'opus']
+];
+const changes = [];
+const roles = base.map(([name, job, was]) => {
+const model = this.state.models[name] || was;
+if (model !== was) changes.push('agents/' + name + '.md\n- model: ' + was + '\n+ model: ' + model);
+return { name, job, model, border: model === was ? '#3a4351' : '#f2a65a', change: (e) => this.setState({ models: { ...this.state.models, [name]: e.target.value } }) };
+});
+return { roles, diff: changes.join('\n\n') || 'Изменений пока нет' };
+}
+}
+</script>
+</body>
+</html>

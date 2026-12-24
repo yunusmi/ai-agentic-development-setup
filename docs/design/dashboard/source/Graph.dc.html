@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Граф задач</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>body{margin:0}a{color:#8ab8ff}a:hover{color:#b6d3ff}.root > :not(header):not(.toast){animation:page .28s cubic-bezier(.2,.7,.2,1) both}@keyframes page{from{opacity:0;transform:translateY(6px)}}@media (prefers-reduced-motion: reduce){.root > :not(header){animation:none}}</style>
+</helmet>
+<div class="root" style="min-height: 100vh; box-sizing: border-box; background: #0f1216; color: #e6e9ee; font-family: Inter, sans-serif; font-size: 14px; padding: 24px 32px; display: flex; flex-direction: column; gap: 24px">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; border-bottom: 1px solid #262c35; padding-bottom: 16px">
+    <h1 style="margin: 0; font-size: 22px">Moment Notes</h1>
+    <nav style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a href="Main.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Обзор</a>
+      <a href="Project.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Задачи</a>
+      <a href="Graph.dc.html" style="padding: 13px 14px; border-radius: 8px; background: #1f2630; color: #e6e9ee; font-weight: 600; text-decoration: none">Граф</a>
+      <a href="Timeline.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Таймлайн</a>
+      <a href="Files.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Файлы</a>
+      <a href="Gate.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Gate</a>
+      <a href="Guard.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Guard</a>
+      <a href="Usage.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Расход</a>
+      <a href="Notify.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Уведомления</a>
+      <a href="Settings.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Настройки</a>
+    </nav>
+  </header>
+  <div style="color: #9aa4b2">Фаза 2 и её зависимости. Оранжевым — критический путь: T-012 → T-018 → T-021 → T-024.</div>
+  <div style="overflow-x: auto; background: #171b21; border: 1px solid #262c35; border-radius: 12px; padding: 32px">
+    <div style="position: relative; width: 1060px; height: 380px">
+      <svg role="img" aria-label="От T-011 к T-020" width="59" height="8" viewBox="0 0 59 8" style="position: absolute; left: 220px; top: 28px; overflow: visible; fill: none; stroke: #6b7686; stroke-width: 2"><defs><marker id="dc-arrow-head-filled-1" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#6b7686" stroke="none"/></marker></defs><path d="M 0 4 L 55 4" marker-end="url(#dc-arrow-head-filled-1)"></path></svg>
+      <svg aria-hidden="true" width="8" height="68" viewBox="0 0 8 68" style="position: absolute; left: 106px; top: 132px; overflow: visible; fill: none; stroke: #6b7686; stroke-width: 2"><path d="M 4 68 L 4 0"></path></svg>
+      <svg role="img" aria-label="От T-012 к T-017" width="169" height="8" viewBox="0 0 169 8" style="position: absolute; left: 110px; top: 128px; overflow: visible; fill: none; stroke: #6b7686; stroke-width: 2"><defs><marker id="dc-arrow-head-filled-2" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#6b7686" stroke="none"/></marker></defs><path d="M 0 4 L 165 4" marker-end="url(#dc-arrow-head-filled-2)"></path></svg>
+      <svg role="img" aria-label="Критический путь: от T-012 к T-018" width="59" height="8" viewBox="0 0 59 8" style="position: absolute; left: 220px; top: 228px; overflow: visible; fill: none; stroke: #f2a65a; stroke-width: 2"><defs><marker id="dc-arrow-head-filled-3" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#f2a65a" stroke="none"/></marker></defs><path d="M 0 4 L 55 4" marker-end="url(#dc-arrow-head-filled-3)"></path></svg>
+      <svg aria-hidden="true" width="8" height="68" viewBox="0 0 8 68" style="position: absolute; left: 386px; top: 132px; overflow: visible; fill: none; stroke: #6b7686; stroke-width: 2"><path d="M 4 68 L 4 0"></path></svg>
+      <svg role="img" aria-label="От T-018 к T-019" width="169" height="8" viewBox="0 0 169 8" style="position: absolute; left: 390px; top: 128px; overflow: visible; fill: none; stroke: #6b7686; stroke-width: 2"><defs><marker id="dc-arrow-head-filled-4" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#6b7686" stroke="none"/></marker></defs><path d="M 0 4 L 165 4" marker-end="url(#dc-arrow-head-filled-4)"></path></svg>
+      <svg role="img" aria-label="Критический путь: от T-018 к T-021" width="59" height="8" viewBox="0 0 59 8" style="position: absolute; left: 500px; top: 228px; overflow: visible; fill: none; stroke: #f2a65a; stroke-width: 2"><defs><marker id="dc-arrow-head-filled-5" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#f2a65a" stroke="none"/></marker></defs><path d="M 0 4 L 55 4" marker-end="url(#dc-arrow-head-filled-5)"></path></svg>
+      <svg aria-hidden="true" width="8" height="68" viewBox="0 0 8 68" style="position: absolute; left: 386px; top: 264px; overflow: visible; fill: none; stroke: #6b7686; stroke-width: 2"><path d="M 4 0 L 4 68"></path></svg>
+      <svg role="img" aria-label="От T-018 к T-022" width="169" height="8" viewBox="0 0 169 8" style="position: absolute; left: 390px; top: 328px; overflow: visible; fill: none; stroke: #6b7686; stroke-width: 2"><defs><marker id="dc-arrow-head-filled-6" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#6b7686" stroke="none"/></marker></defs><path d="M 0 4 L 165 4" marker-end="url(#dc-arrow-head-filled-6)"></path></svg>
+      <svg role="img" aria-label="Критический путь: от T-021 к T-024" width="59" height="8" viewBox="0 0 59 8" style="position: absolute; left: 780px; top: 216px; overflow: visible; fill: none; stroke: #f2a65a; stroke-width: 2"><defs><marker id="dc-arrow-head-filled-7" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#f2a65a" stroke="none"/></marker></defs><path d="M 0 4 L 55 4" marker-end="url(#dc-arrow-head-filled-7)"></path></svg>
+      <svg aria-hidden="true" width="30" height="8" viewBox="0 0 30 8" style="position: absolute; left: 780px; top: 244px; overflow: visible; fill: none; stroke: #6b7686; stroke-width: 2"><path d="M 0 4 L 30 4"></path></svg>
+      <svg aria-hidden="true" width="8" height="72" viewBox="0 0 8 72" style="position: absolute; left: 806px; top: 248px; overflow: visible; fill: none; stroke: #6b7686; stroke-width: 2"><path d="M 4 0 L 4 72"></path></svg>
+      <svg role="img" aria-label="От T-021 к T-025" width="29" height="8" viewBox="0 0 29 8" style="position: absolute; left: 810px; top: 316px; overflow: visible; fill: none; stroke: #6b7686; stroke-width: 2"><defs><marker id="dc-arrow-head-filled-8" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#6b7686" stroke="none"/></marker></defs><path d="M 0 4 L 25 4" marker-end="url(#dc-arrow-head-filled-8)"></path></svg>
+      <svg role="img" aria-label="От T-022 к T-025" width="59" height="8" viewBox="0 0 59 8" style="position: absolute; left: 780px; top: 340px; overflow: visible; fill: none; stroke: #6b7686; stroke-width: 2"><defs><marker id="dc-arrow-head-filled-9" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#6b7686" stroke="none"/></marker></defs><path d="M 0 4 L 55 4" marker-end="url(#dc-arrow-head-filled-9)"></path></svg>
+      <div style="position: absolute; left: 0; top: 0; width: 220px; height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid #6fcf97; background: #0f1216"><b>T-011</b> · готово<br>Дизайн витрины</div>
+      <div style="position: absolute; left: 280px; top: 0; width: 220px; height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid #6fcf97; background: #0f1216"><b>T-020</b> · готово<br>Дизайн корзины</div>
+      <div style="position: absolute; left: 280px; top: 100px; width: 220px; height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid #ff8a80; background: #0f1216"><b>T-017</b> · блокер<br>Оплата печати</div>
+      <div style="position: absolute; left: 0; top: 200px; width: 220px; height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid #6fcf97; background: #0f1216"><b>T-012</b> · готово<br>Модель товара</div>
+      <div style="position: absolute; left: 280px; top: 200px; width: 220px; height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid #6fcf97; background: #0f1216"><b>T-018</b> · готово<br>Схема заказов</div>
+      <div style="position: absolute; left: 560px; top: 100px; width: 220px; height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid #c3a6ff; background: #0f1216"><b>T-019</b> · ревью<br>Каталог рамок</div>
+      <div style="position: absolute; left: 560px; top: 200px; width: 220px; height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid #6ea8fe; background: #0f1216"><b>T-021</b> · в работе<br>API корзины</div>
+      <div style="position: absolute; left: 560px; top: 300px; width: 220px; height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid #6ea8fe; background: #0f1216"><b>T-022</b> · в работе<br>Экран выбора рамки</div>
+      <div style="position: absolute; left: 840px; top: 200px; width: 220px; height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid #4a5464; background: #0f1216"><b>T-024</b> · ждёт<br>Письмо о заказе</div>
+      <div style="position: absolute; left: 840px; top: 300px; width: 220px; height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid #4a5464; background: #0f1216"><b>T-025</b> · ждёт<br>Админка заказов</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":800}}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

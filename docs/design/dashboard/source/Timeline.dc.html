@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Таймлайн агентов</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>body{margin:0}a{color:#8ab8ff}a:hover{color:#b6d3ff}.root > :not(header):not(.toast){animation:page .28s cubic-bezier(.2,.7,.2,1) both}@keyframes page{from{opacity:0;transform:translateY(6px)}}@media (prefers-reduced-motion: reduce){.root > :not(header){animation:none}}</style>
+</helmet>
+<div class="root" style="min-height: 100vh; box-sizing: border-box; background: #0f1216; color: #e6e9ee; font-family: Inter, sans-serif; font-size: 14px; padding: 24px 32px; display: flex; flex-direction: column; gap: 24px">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; border-bottom: 1px solid #262c35; padding-bottom: 16px">
+    <h1 style="margin: 0; font-size: 22px">Moment Notes</h1>
+    <nav style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a href="Main.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Обзор</a>
+      <a href="Project.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Задачи</a>
+      <a href="Graph.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Граф</a>
+      <a href="Timeline.dc.html" style="padding: 13px 14px; border-radius: 8px; background: #1f2630; color: #e6e9ee; font-weight: 600; text-decoration: none">Таймлайн</a>
+      <a href="Files.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Файлы</a>
+      <a href="Gate.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Gate</a>
+      <a href="Guard.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Guard</a>
+      <a href="Usage.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Расход</a>
+      <a href="Notify.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Уведомления</a>
+      <a href="Settings.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Настройки</a>
+    </nav>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+    <button type="button" onClick="{{ toggle }}" style="min-height: 44px; min-width: 132px; border: 0; border-radius: 8px; background: #8ab8ff; color: #0f1216; font: inherit; font-weight: 600; cursor: pointer">{{ playLabel }}</button>
+    <label style="display: flex; align-items: center; gap: 12px; flex: 1 1 320px">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 18px; width: 56px">{{ clock }}</span>
+      <input type="range" min="0" max="240" step="1" value="{{ t }}" onChange="{{ seek }}" aria-label="Момент дня" style="flex: 1; min-height: 44px; accent-color: #8ab8ff">
+    </label>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; color: #9aa4b2; font-size: 13px">
+    <span>Сегодня, 14:00–18:00</span><span><span style="color: #6ea8fe">■</span> работа</span><span><span style="color: #c3a6ff">■</span> ревью</span><span><span style="color: #f2a65a">■</span> переделка</span><span><span style="color: #6fcf97">■</span> живой QA</span><span><span style="color: #ff8a80">■</span> кончилась блокером</span>
+  </div>
+  <div style="overflow-x: auto; background: #171b21; border: 1px solid #262c35; border-radius: 12px; padding: 20px">
+    <div style="min-width: 900px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; color: #9aa4b2; font-size: 12px; padding-left: 140px"><span style="width: 25%">14:00</span><span style="width: 25%">15:00</span><span style="width: 25%">16:00</span><span style="width: 25%">17:00</span></div>
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+        <div style="display: flex; align-items: center">
+          <div style="width: 140px; flex-shrink: 0; font-weight: 600">{{ r.name }}</div>
+          <div style="position: relative; flex: 1; height: 40px; background: #0f1216; border-radius: 8px">
+            <sc-for list="{{ r.bars }}" as="b" hint-placeholder-count="2">
+              <div title="{{ b.tip }}" style="position: absolute; top: 6px; height: 28px; left: {{ b.left }}; width: {{ b.width }}; background: {{ b.color }}; color: #0f1216; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 28px; text-align: center; overflow: hidden; white-space: nowrap">{{ b.label }}</div>
+            </sc-for>
+            <div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; width: 2px; background: #e6e9ee; left: {{ cursor }}"></div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <div style="background: #171b21; border: 1px solid #262c35; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 6px">
+    <div style="color: #9aa4b2; font-size: 13px">В {{ clock }} работали</div>
+    <div style="font-size: 15px">{{ now }}</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":860}}'>
+class Component extends DCLogic {
+state = { t: 240, playing: false };
+componentWillUnmount() { this.stop(); }
+stop() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+renderVals() {
+const t = this.state.t;
+const W = '#6ea8fe', R = '#c3a6ff', F = '#f2a65a', Q = '#6fcf97', X = '#ff8a80';
+const data = [
+['backend', [['T-018', 5, 65, W, '14:05–15:10'], ['T-019', 75, 65, W, '15:15–16:20'], ['T-019', 160, 30, F, '16:40–17:10, переделка'], ['T-021', 222, 18, W, 'с 17:42']]],
+['frontend', [['T-020', 60, 90, W, '15:00–16:30'], ['T-022', 199, 41, W, 'с 17:19']]],
+['implementer', [['T-017', 10, 90, X, '14:10–15:40, блокер']]],
+['reviewer', [['T-018', 70, 15, R, '15:10–15:25'], ['T-019', 140, 20, R, '16:20–16:40, правки']]],
+['qa', [['T-020', 165, 30, Q, '16:45–17:15']]]
+];
+const busy = [];
+const rows = data.map(([name, bars]) => ({ name, bars: bars.map(([label, s, len, color, tip]) => {
+const shown = Math.max(0, Math.min(len, t - s));
+if (t >= s && (t < s + len || s + len >= 240)) busy.push(name + ' · ' + label);
+return { label, color, tip, left: (s / 2.4) + '%', width: (shown / 2.4) + '%' };
+}) }));
+const m = 14 * 60 + t;
+const clock = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const toggle = () => {
+if (this.state.playing) { this.stop(); this.setState({ playing: false }); return; }
+if (reduce) { this.setState({ t: 240 }); return; }
+this.setState({ playing: true, t: this.state.t >= 240 ? 0 : this.state.t });
+this.timer = setInterval(() => {
+const next = Math.min(240, this.state.t + 2);
+if (next >= 240) { this.stop(); this.setState({ t: 240, playing: false }); } else this.setState({ t: next });
+}, 60);
+};
+const seek = (e) => { this.stop(); this.setState({ t: Number(e.target.value), playing: false }); };
+return { rows, t, clock, cursor: (t / 2.4) + '%', now: busy.length ? busy.join(' · ') : 'никто', toggle, seek, playLabel: this.state.playing ? 'Пауза' : 'Повтор волны' };
+}
+}
+</script>
+</body>
+</html>

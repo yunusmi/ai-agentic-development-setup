@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Обзор проекта</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>body{margin:0}a{color:#8ab8ff}a:hover{color:#b6d3ff}@keyframes rise{from{opacity:0;transform:translateY(10px)}}.rise{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}@keyframes grow{from{transform:scaleX(0)}}.grow{transform-origin:left center;animation:grow 1s .35s cubic-bezier(.2,.7,.2,1) both}@keyframes pulse{from{box-shadow:0 0 0 0 currentColor;opacity:1}to{box-shadow:0 0 0 7px transparent;opacity:.85}}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px;background:currentColor;animation:pulse 1.6s ease-out infinite}.card{transition:transform .18s ease,border-color .18s ease}.card:hover{transform:translateY(-2px);border-color:#4a5464 !important}@keyframes toast{from{opacity:0;transform:translateY(16px)}}.toast{animation:toast .45s 1.4s cubic-bezier(.2,.7,.2,1) both}@media (prefers-reduced-motion: reduce){.rise,.grow,.dot,.toast{animation:none}.card{transition:none}.card:hover{transform:none}}.root > :not(header):not(.toast){animation:page .28s cubic-bezier(.2,.7,.2,1) both}@keyframes page{from{opacity:0;transform:translateY(6px)}}@media (prefers-reduced-motion: reduce){.root > :not(header){animation:none}}</style>
+</helmet>
+<div class="root" style="min-height: 100vh; box-sizing: border-box; background: #0f1216; color: #e6e9ee; font-family: Inter, sans-serif; font-size: 14px; padding: 24px 32px; display: flex; flex-direction: column; gap: 28px">
+  <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid #262c35; padding-bottom: 16px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <h1 style="margin: 0; font-size: 22px">Moment Notes</h1>
+      <nav style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a href="Main.dc.html" style="padding: 13px 14px; border-radius: 8px; background: #1f2630; color: #e6e9ee; font-weight: 600; text-decoration: none">Обзор</a>
+      <a href="Project.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Задачи</a>
+      <a href="Graph.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Граф</a>
+      <a href="Timeline.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Таймлайн</a>
+      <a href="Files.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Файлы</a>
+      <a href="Gate.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Gate</a>
+      <a href="Guard.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Guard</a>
+      <a href="Usage.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Расход</a>
+      <a href="Notify.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Уведомления</a>
+      <a href="Settings.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Настройки</a>
+    </nav>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; color: #9aa4b2; font-size: 13px"><span style="color: #6fcf97"><span class="dot" aria-hidden="true"></span>живые данные</span><span>localhost · development</span><a href="Palette.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #3a4351; border-radius: 8px; color: #e6e9ee; text-decoration: none">Поиск <kbd style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9aa4b2">Ctrl K</kbd></a></div>
+  </header>
+
+  <section style="display: flex; flex-wrap: wrap; gap: 12px">
+    <div class="rise" style="animation-delay: 60ms; flex: 1 1 180px; background: #171b21; border: 1px solid #262c35; border-radius: 10px; padding: 14px 16px"><div style="color: #9aa4b2; font-size: 12px">Готово</div><div style="font-size: 24px; font-weight: 700">8 из 14</div><div style="color: #9aa4b2; font-size: 12px">за сегодня +3</div></div>
+    <div class="rise" style="animation-delay: 130ms; flex: 1 1 180px; background: #171b21; border: 1px solid #262c35; border-radius: 10px; padding: 14px 16px"><div style="color: #9aa4b2; font-size: 12px">Агенты</div><div style="font-size: 24px; font-weight: 700">2 из 4</div><div style="color: #9aa4b2; font-size: 12px">1 молчит</div></div>
+    <div class="rise" style="animation-delay: 200ms; flex: 1 1 180px; background: #171b21; border: 1px solid #262c35; border-radius: 10px; padding: 14px 16px"><div style="color: #9aa4b2; font-size: 12px">Отказы guard</div><div style="font-size: 24px; font-weight: 700">4</div><div style="color: #9aa4b2; font-size: 12px">сегодня</div></div>
+    <div class="rise" style="animation-delay: 270ms; flex: 1 1 180px; background: #171b21; border: 1px solid #262c35; border-radius: 10px; padding: 14px 16px"><div style="color: #9aa4b2; font-size: 12px">Переделки</div><div style="font-size: 24px; font-weight: 700">1</div><div style="color: #9aa4b2; font-size: 12px">T-019</div></div>
+    <div class="rise" style="animation-delay: 340ms; flex: 1 1 180px; background: #171b21; border: 1px solid #262c35; border-radius: 10px; padding: 14px 16px"><div style="color: #9aa4b2; font-size: 12px">Токены</div><div style="font-size: 24px; font-weight: 700">8,2 млн</div><div style="color: #9aa4b2; font-size: 12px">в основном из кэша</div></div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px">
+      <h2 style="margin: 0; font-size: 15px">Готово 8 из 14 задач</h2>
+      <div style="color: #9aa4b2; font-size: 13px">2 в работе · 1 ревью · 1 блокер · 2 ждут</div>
+    </div>
+    <div class="grow" role="img" aria-label="Готово 8, в работе 2, ревью 1, блокер 1, ждут 2" style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: #3a4351"><div style="width: 57.1%; background: #6fcf97"></div><div style="width: 14.3%; background: #6ea8fe"></div><div style="width: 7.1%; background: #c3a6ff"></div><div style="width: 7.1%; background: #ff8a80"></div></div>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; color: #9aa4b2; font-size: 13px">
+      <span>Фаза 1 · Основа — 6 из 6</span><span>Фаза 2 · Заказы — 2 из 8</span>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 15px">Требует тебя</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 12px">
+      <sc-for list="{{ alerts }}" as="a" hint-placeholder-count="3">
+        <a class="card" href="Project.dc.html" style="flex: 1 1 260px; background: #171b21; border: 1px solid #262c35; border-radius: 10px; padding: 14px 16px; text-decoration: none; color: #e6e9ee; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 12px; font-weight: 600; color: {{ a.color }}">{{ a.kind }}</span>
+          <span style="font-weight: 600">{{ a.title }}</span>
+          <span style="color: #9aa4b2; font-size: 13px">{{ a.note }}</span>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 15px">Агенты · 2 из 4 слотов</h2>
+    <div style="overflow-x: auto; background: #171b21; border: 1px solid #262c35; border-radius: 10px">
+      <table style="width: 100%; min-width: 720px; border-collapse: collapse; text-align: left">
+        <thead>
+          <tr style="color: #9aa4b2; font-size: 12px">
+            <th style="padding: 12px 16px; font-weight: 500">Агент</th>
+            <th style="padding: 12px 16px; font-weight: 500">Исполнитель</th>
+            <th style="padding: 12px 16px; font-weight: 500">Задача</th>
+            <th style="padding: 12px 16px; font-weight: 500">Worktree / ветка</th>
+            <th style="padding: 12px 16px; font-weight: 500">В работе</th>
+            <th style="padding: 12px 16px; font-weight: 500">Последний сигнал</th>
+          </tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{ agents }}" as="g" hint-placeholder-count="2">
+            <tr style="border-top: 1px solid #262c35">
+              <td style="padding: 14px 16px; font-weight: 600">{{ g.name }}<div style="color: #9aa4b2; font-weight: 400; font-size: 12px">{{ g.model }}</div></td>
+              <td style="padding: 14px 16px">{{ g.runner }}</td>
+              <td style="padding: 14px 16px"><span style="font-family: 'JetBrains Mono', monospace; color: #8ab8ff">{{ g.id }}</span> {{ g.task }}</td>
+              <td style="padding: 14px 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px">{{ g.branch }}</td>
+              <td style="padding: 14px 16px">{{ g.time }}</td>
+              <td style="padding: 14px 16px; color: {{ g.color }}"><span class="dot" aria-hidden="true"></span>{{ g.signal }}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 15px">Что осталось</h2>
+    <div style="background: #171b21; border: 1px solid #262c35; border-radius: 10px">
+      <sc-for list="{{ left }}" as="t" hint-placeholder-count="6">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; border-bottom: 1px solid #262c35">
+          <span style="font-family: 'JetBrains Mono', monospace; color: #8ab8ff; width: 56px">{{ t.id }}</span>
+          <span style="flex: 1 1 220px">{{ t.title }}</span>
+          <span style="color: {{ t.color }}; font-size: 13px">{{ t.state }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 15px">Лента событий</h2>
+    <div style="background: #171b21; border: 1px solid #262c35; border-radius: 10px; padding: 4px 16px">
+      <div class="rise" style="animation-delay: 500ms; display: flex; gap: 16px; padding: 9px 0"><span style="color: #9aa4b2; width: 48px">17:51</span><span>guard отказал backend: чтение .env</span></div>
+      <div class="rise" style="animation-delay: 560ms; display: flex; gap: 16px; padding: 9px 0"><span style="color: #9aa4b2; width: 48px">17:48</span><span>frontend перестал присылать сигналы</span></div>
+      <div class="rise" style="animation-delay: 620ms; display: flex; gap: 16px; padding: 9px 0"><span style="color: #9aa4b2; width: 48px">17:42</span><span>backend взял T-021</span></div>
+      <div class="rise" style="animation-delay: 680ms; display: flex; gap: 16px; padding: 9px 0"><span style="color: #9aa4b2; width: 48px">17:19</span><span>frontend взял T-022</span></div>
+      <div class="rise" style="animation-delay: 740ms; display: flex; gap: 16px; padding: 9px 0"><span style="color: #9aa4b2; width: 48px">17:15</span><span>qa проверил T-020</span></div>
+      <div class="rise" style="animation-delay: 800ms; display: flex; gap: 16px; padding: 9px 0"><span style="color: #9aa4b2; width: 48px">17:10</span><span>T-019 вернулась на ревью после правок</span></div>
+      <div class="rise" style="animation-delay: 860ms; display: flex; gap: 16px; padding: 9px 0"><span style="color: #9aa4b2; width: 48px">16:40</span><span>reviewer запросил правки по T-019</span></div>
+    </div>
+  </section>
+
+
+  <div class="toast" role="status" style="position: fixed; right: 24px; bottom: 24px; max-width: 360px; box-sizing: border-box; background: #1f2630; border: 1px solid #5a3b32; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 12px 32px rgba(0,0,0,.45)"><span style="font-size: 12px; font-weight: 600; color: #ff8a80">Guard · 17:51</span><span>backend пытался прочитать <code style="font-family: 'JetBrains Mono', monospace">.env</code>, отказано правилом G-SECRET</span><a href="Guard.dc.html" style="display: inline-flex; min-height: 32px; align-items: center">Открыть журнал</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+alerts: [
+{ kind: 'Блокер', color: '#ff8a80', title: 'T-017 Оплата печати', note: '2 попытки из 2 израсходованы. Нужно твоё решение.' },
+{ kind: 'Агент молчит', color: '#f2a65a', title: 'T-022 Экран выбора рамки', note: 'Нет сигнала 12 минут. Проверь сессию.' },
+{ kind: 'Ждёт ревью', color: '#c3a6ff', title: 'T-019 Каталог рамок', note: 'Gate зелёный, вердикта ревьюера ещё нет.' }
+],
+agents: [
+{ name: 'backend', model: 'sonnet', runner: 'Claude Code', id: 'T-021', task: 'API корзины', branch: 'feat/T-021-cart', time: '18 мин', signal: '20 с назад', color: '#6fcf97' },
+{ name: 'frontend', model: 'модель из Codex', runner: 'Codex', id: 'T-022', task: 'Экран выбора рамки', branch: 'feat/T-022-frames', time: '41 мин', signal: '12 мин назад', color: '#f2a65a' }
+],
+left: [
+{ id: 'T-017', title: 'Оплата печати', state: 'блокер: нужен владелец', color: '#ff8a80' },
+{ id: 'T-019', title: 'Каталог рамок', state: 'на ревью', color: '#c3a6ff' },
+{ id: 'T-021', title: 'API корзины', state: 'в работе', color: '#8ab8ff' },
+{ id: 'T-022', title: 'Экран выбора рамки', state: 'в работе', color: '#8ab8ff' },
+{ id: 'T-024', title: 'Письмо о заказе', state: 'ждёт T-021', color: '#9aa4b2' },
+{ id: 'T-025', title: 'Админка заказов', state: 'ждёт T-021, T-022', color: '#9aa4b2' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

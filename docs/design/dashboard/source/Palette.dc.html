@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Быстрый поиск</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}a{color:#8ab8ff}a:hover{color:#b6d3ff}
+@keyframes drop{from{opacity:0;transform:translateY(-8px) scale(.98)}}
+.panel{animation:drop .22s cubic-bezier(.2,.7,.2,1) both}
+.item:hover{background:#262f3b}
+@media (prefers-reduced-motion: reduce){.panel{animation:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #0a0c0f; color: #e6e9ee; font-family: Inter, sans-serif; font-size: 14px; padding: 96px 16px 32px; display: flex; flex-direction: column; align-items: center; gap: 16px">
+  <div class="panel" role="dialog" aria-label="Быстрый поиск" style="width: 100%; max-width: 640px; background: #171b21; border: 1px solid #3a4351; border-radius: 14px; box-shadow: 0 24px 64px rgba(0,0,0,.55); overflow: hidden">
+    <label style="display: flex; align-items: center; gap: 12px; padding: 0 18px; border-bottom: 1px solid #262c35">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9aa4b2" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M 20 20 L 16 16"></path></svg>
+      <input type="text" value="{{ q }}" onChange="{{ type }}" aria-label="Задача, агент, экран или действие" placeholder="Задача, агент, экран или действие" style="flex: 1; min-height: 56px; background: transparent; border: 0; outline: none; color: #e6e9ee; font: inherit; font-size: 16px">
+      <kbd style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9aa4b2; border: 1px solid #3a4351; border-radius: 6px; padding: 2px 6px">Esc</kbd>
+    </label>
+    <div style="max-height: 520px; overflow-y: auto; padding: 8px">
+      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+        <div style="padding: 10px 10px 4px; color: #9aa4b2; font-size: 12px">{{ g.name }}</div>
+        <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="3">
+          <a class="item" href="{{ it.href }}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 10px; border-radius: 8px; color: #e6e9ee; text-decoration: none; background: {{ it.bg }}">
+            <span><span style="font-family: 'JetBrains Mono', monospace; color: #8ab8ff">{{ it.code }}</span> {{ it.label }} <span style="color: #9aa4b2">{{ it.sub }}</span></span>
+            <kbd style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9aa4b2">{{ it.kbd }}</kbd>
+          </a>
+        </sc-for>
+      </sc-for>
+      <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 24px; text-align: center; color: #9aa4b2">Ничего не нашлось</div>
+      </sc-if>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 10px 18px; border-top: 1px solid #262c35; color: #9aa4b2; font-size: 12px">
+      <span>↑↓ выбрать</span><span>Enter открыть</span><span>G потом O, T, F — переход между экранами</span>
+    </div>
+  </div>
+  <div style="color: #9aa4b2; font-size: 13px">Открывается по Ctrl K с любого экрана. Действия только копируют команды, ничего не запускают.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+state = { q: 'T-02' };
+renderVals() {
+const i = (code, label, sub, href, kbd) => ({ code, label, sub: sub || '', href, kbd: kbd || '' });
+const all = [
+['Экраны', [i('', 'Обзор', '', 'Main.dc.html', 'G O'), i('', 'Задачи', '', 'Project.dc.html', 'G T'), i('', 'Граф', '', 'Graph.dc.html'), i('', 'Таймлайн', 'и повтор волны', 'Timeline.dc.html'), i('', 'Файлы', 'кто что держит', 'Files.dc.html', 'G F'), i('', 'Gate', '', 'Gate.dc.html'), i('', 'Guard', 'журнал отказов', 'Guard.dc.html'), i('', 'Расход', 'токены', 'Usage.dc.html'), i('', 'Настройки', 'модели и лимиты', 'Settings.dc.html')]],
+['Задачи', [i('T-017', 'Оплата печати', '· блокер', 'Project.dc.html'), i('T-019', 'Каталог рамок', '· ревью', 'Project.dc.html'), i('T-021', 'API корзины', '· backend', 'Project.dc.html'), i('T-022', 'Экран выбора рамки', '· frontend', 'Project.dc.html'), i('T-024', 'Письмо о заказе', '· ждёт', 'Project.dc.html'), i('T-025', 'Админка заказов', '· ждёт', 'Project.dc.html')]],
+['Агенты', [i('', 'backend', '· сейчас T-021', 'Main.dc.html'), i('', 'frontend', '· сейчас T-022, молчит', 'Main.dc.html')]],
+['Действия', [i('', 'Скопировать бриф для агента', 'T-024', 'Project.dc.html'), i('', 'Скопировать команду claim', 'T-024', 'Project.dc.html'), i('', 'Показать отказы guard за сегодня', '', 'Guard.dc.html'), i('', 'Повтор волны', '', 'Timeline.dc.html')]]
+];
+const q = (this.state.q || '').trim().toLowerCase();
+let first = true;
+const groups = all.map(([name, items]) => ({ name, items: items.filter((x) => !q || (x.code + ' ' + x.label + ' ' + x.sub).toLowerCase().includes(q)).map((x) => { const bg = first ? '#262f3b' : 'transparent'; first = false; return { ...x, bg }; }) })).filter((g) => g.items.length);
+return { q: this.state.q, groups, empty: !groups.length, type: (e) => this.setState({ q: e.target.value }) };
+}
+}
+</script>
+</body>
+</html>

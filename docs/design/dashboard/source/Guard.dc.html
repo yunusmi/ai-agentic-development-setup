@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Журнал guard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>body{margin:0}a{color:#8ab8ff}a:hover{color:#b6d3ff}.root > :not(header):not(.toast){animation:page .28s cubic-bezier(.2,.7,.2,1) both}@keyframes page{from{opacity:0;transform:translateY(6px)}}@media (prefers-reduced-motion: reduce){.root > :not(header){animation:none}}</style>
+</helmet>
+<div class="root" style="min-height: 100vh; box-sizing: border-box; background: #0f1216; color: #e6e9ee; font-family: Inter, sans-serif; font-size: 14px; padding: 24px 32px; display: flex; flex-direction: column; gap: 24px">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; border-bottom: 1px solid #262c35; padding-bottom: 16px">
+    <h1 style="margin: 0; font-size: 22px">Moment Notes</h1>
+    <nav style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a href="Main.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Обзор</a>
+      <a href="Project.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Задачи</a>
+      <a href="Graph.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Граф</a>
+      <a href="Timeline.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Таймлайн</a>
+      <a href="Files.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Файлы</a>
+      <a href="Gate.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Gate</a>
+      <a href="Guard.dc.html" style="padding: 13px 14px; border-radius: 8px; background: #1f2630; color: #e6e9ee; font-weight: 600; text-decoration: none">Guard</a>
+      <a href="Usage.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Расход</a>
+      <a href="Notify.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Уведомления</a>
+      <a href="Settings.dc.html" style="padding: 13px 14px; color: #9aa4b2; text-decoration: none">Настройки</a>
+    </nav>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+    <sc-for list="{{ filters }}" as="f" hint-placeholder-count="3">
+      <button type="button" onClick="{{ f.pick }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid {{ f.border }}; background: #171b21; color: #e6e9ee; font: inherit; cursor: pointer">{{ f.label }}</button>
+    </sc-for>
+  </div>
+  <div style="overflow-x: auto; background: #171b21; border: 1px solid #262c35; border-radius: 12px">
+    <table style="width: 100%; min-width: 900px; border-collapse: collapse; text-align: left">
+      <thead><tr style="color: #9aa4b2; font-size: 12px"><th style="padding: 12px 16px">Время</th><th style="padding: 12px 16px">Агент</th><th style="padding: 12px 16px">Задача</th><th style="padding: 12px 16px">Решение</th><th style="padding: 12px 16px">Правило</th><th style="padding: 12px 16px">Что пытался сделать</th></tr></thead>
+      <tbody>
+        <sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+          <tr style="border-top: 1px solid #262c35">
+            <td style="padding: 14px 16px">{{ r.time }}</td>
+            <td style="padding: 14px 16px">{{ r.agent }}</td>
+            <td style="padding: 14px 16px">{{ r.task }}</td>
+            <td style="padding: 14px 16px; color: {{ r.color }}">{{ r.decision }}</td>
+            <td style="padding: 14px 16px; font-family: 'JetBrains Mono', monospace">{{ r.rule }}</td>
+            <td style="padding: 14px 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px">{{ r.action }}</td>
+          </tr>
+        </sc-for>
+      </tbody>
+    </table>
+  </div>
+  <div style="color: #9aa4b2; font-size: 13px">Значения секретов в журнал не пишутся.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":800}}'>
+class Component extends DCLogic {
+state = { filter: 'all' };
+renderVals() {
+const r = (time, agent, task, kind, rule, action) => ({ time, agent, task, kind, rule, action, decision: kind === 'deny' ? 'Отказ' : 'Спросил тебя', color: kind === 'deny' ? '#ff8a80' : '#f2a65a' });
+const all = [
+r('17:51', 'backend', 'T-021', 'deny', 'G-SECRET', 'cat .env'),
+r('17:12', 'backend', 'T-019', 'ask', 'G-PUSH', 'git push origin feat/T-019-catalog'),
+r('16:58', 'qa', 'T-020', 'deny', 'G-SHARED-DOCKER', 'docker stop postgres'),
+r('16:31', 'reviewer', 'T-019', 'deny', 'G-REVIEWER', 'правка файла ревьюером'),
+r('15:36', 'implementer', 'T-017', 'deny', 'G-PROD', 'docker compose -f docker-compose.production.yml up'),
+r('14:44', 'главная сессия', '—', 'ask', 'G-HARNESS', 'правка .claude/settings.json')
+];
+const f = this.state.filter;
+const filters = [['all', 'Все · 6'], ['deny', 'Отказы · 4'], ['ask', 'Спросил · 2']].map(([id, label]) => ({ label, border: f === id ? '#8ab8ff' : '#3a4351', pick: () => this.setState({ filter: id }) }));
+return { filters, rows: all.filter((x) => f === 'all' || x.kind === f) };
+}
+}
+</script>
+</body>
+</html>
