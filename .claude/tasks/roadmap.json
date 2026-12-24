@@ -750,7 +750,7 @@
         "harness/claude/hooks/tests/hardening.test.mjs",
         "harness/claude/hooks/tests/review-regressions.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "На Windows gate.mjs run выполняет скрипты npm, pnpm и yarn (раньше ENOENT)",
         "npm test на Windows без падений",
@@ -760,8 +760,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "claude-backend",
+      "claimedAt": "2026-12-24T14:49:18.457Z"
     }
   ]
 }
