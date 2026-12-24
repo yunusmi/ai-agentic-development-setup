@@ -254,8 +254,25 @@ function testFiles(root, dir) {
   return readdirSync(abs).filter((n) => n.endsWith('.test.mjs')).sort().map((n) => `${dir}/${n}`);
 }
 
+// On Windows package managers are .cmd shims: spawn() cannot start them without cmd.exe (ENOENT/EINVAL).
+const WIN_SHIMS = new Set(['npm', 'npx', 'pnpm', 'yarn', 'corepack']);
+/** argv -> [file, args, spawnOptions] for spawnSync. Shims go through cmd.exe with every argument quoted; throws on what cannot be quoted. */
+export function spawnSpec(argv, platform = process.platform) {
+  if (platform !== 'win32' || !(WIN_SHIMS.has(argv[0]) || /\.(cmd|bat)$/i.test(argv[0]))) return [argv[0], argv.slice(1), {}];
+  // " ends the quoting, %VAR% expands even inside quotes and a line break ends the command
+  const bad = argv.find((a) => /["%\r\n]/.test(a));
+  if (bad !== undefined) throw new Error(`cannot pass the argument to cmd.exe safely: ${JSON.stringify(bad)}`);
+  const line = argv.map((a) => (/^[\w@.:=+/\\-]+$/.test(a) ? a : `"${a}"`)).join(' ');
+  return [process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${line}"`], { windowsVerbatimArguments: true }];
+}
+
+function spawnArgv(argv, opts) {
+  const [file, args, extra] = spawnSpec(argv);
+  return spawnSync(file, args, { ...opts, ...extra });
+}
+
 function hasBinary(cmd, args = ['--version']) {
-  return spawnSync(cmd, args, { encoding: 'utf8' }).status === 0;
+  return spawnArgv([cmd, ...args], { encoding: 'utf8' }).status === 0;
 }
 
 /** Workspace task checks (turbo when turbo.json exists, else the package scripts of each affected workspace). */
@@ -376,7 +393,8 @@ function execCheck(ch, fake) {
   let full = ch.cmd;
   // pnpm may only be reachable through corepack.
   if (full[0] === 'pnpm' && !hasBinary('pnpm')) full = ['corepack', 'pnpm', ...full.slice(1)];
-  const r = spawnSync(full[0], full.slice(1), { cwd: ch.cwd, env, stdio: 'inherit' });
+  let r;
+  try { r = spawnArgv(full, { cwd: ch.cwd, env, stdio: 'inherit' }); } catch (e) { return { name: ch.name, cmd: shown, ok: false, note: e.message, durationMs: Date.now() - t0 }; }
   return { name: ch.name, cmd: shown, ok: r.status === 0, durationMs: Date.now() - t0 };
 }
 

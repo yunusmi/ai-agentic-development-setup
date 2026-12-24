@@ -22,20 +22,20 @@ let tooDeep; // a tree deeper than the limit, no secrets
 let clean;
 
 before(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'harness-hardening-')));
-  withEnv = path.join(tmp, 'with-env');
-  deepEnv = path.join(tmp, 'deep-env');
-  tooDeep = path.join(tmp, 'too-deep');
-  clean = path.join(tmp, 'clean');
+  tmp = fs.realpathSync.native(fs.mkdtempSync(path.posix.join(os.tmpdir(), 'harness-hardening-'))).replaceAll(path.sep, '/');
+  withEnv = path.posix.join(tmp, 'with-env');
+  deepEnv = path.posix.join(tmp, 'deep-env');
+  tooDeep = path.posix.join(tmp, 'too-deep');
+  clean = path.posix.join(tmp, 'clean');
   fs.mkdirSync(withEnv);
-  fs.writeFileSync(path.join(withEnv, '.env'), 'FAKE=synthetic\n');
-  fs.writeFileSync(path.join(withEnv, 'a.txt'), 'x\n');
-  const d6 = path.join(deepEnv, 'a', 'b', 'c', 'd', 'e', 'f');
+  fs.writeFileSync(path.posix.join(withEnv, '.env'), 'FAKE=synthetic\n');
+  fs.writeFileSync(path.posix.join(withEnv, 'a.txt'), 'x\n');
+  const d6 = path.posix.join(deepEnv, 'a', 'b', 'c', 'd', 'e', 'f');
   fs.mkdirSync(d6, { recursive: true });
-  fs.writeFileSync(path.join(d6, '.env'), 'FAKE=synthetic\n');
-  fs.mkdirSync(path.join(tooDeep, ...'abcdefghij'.split('')), { recursive: true });
+  fs.writeFileSync(path.posix.join(d6, '.env'), 'FAKE=synthetic\n');
+  fs.mkdirSync(path.posix.join(tooDeep, ...'abcdefghij'.split('')), { recursive: true });
   fs.mkdirSync(clean);
-  fs.writeFileSync(path.join(clean, 'a.txt'), 'x\n');
+  fs.writeFileSync(path.posix.join(clean, 'a.txt'), 'x\n');
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -181,7 +181,7 @@ describe('round 2: roadmap.json is a harness path', () => {
     it(`${cmd} → ask G-HARNESS`, () => is(bash(cmd), 'ask', 'G-HARNESS'));
   for (const t of ['Edit', 'Write', 'NotebookEdit'])
     it(`${t} roadmap.json → ask G-HARNESS`, () =>
-      is(evaluate({ tool_name: t, tool_input: { file_path: path.join(clean, p) }, cwd: clean }, { projectDir: clean }), 'ask', 'G-HARNESS'));
+      is(evaluate({ tool_name: t, tool_input: { file_path: path.posix.join(clean, p) }, cwd: clean }, { projectDir: clean }), 'ask', 'G-HARNESS'));
   it('node scripts/harness/tasks.mjs validate → allow', () => is(bash('node scripts/harness/tasks.mjs validate'), 'allow'));
   it('cat roadmap.json → allow', () => is(bash(`cat ${p}`), 'allow'));
   it('settings.json: Edit of roadmap.json is in ask', () => {
@@ -201,17 +201,17 @@ describe('round 2: grep recursion forms', () => {
 describe('round 2: directory scan — skipping heavy directories and early exit', () => {
   let heavy;
   before(() => {
-    heavy = path.join(tmp, 'heavy');
+    heavy = path.posix.join(tmp, 'heavy');
     for (const d of ['node_modules', 'build', 'dist', '.gradle', 'Pods', 'DerivedData', 'coverage', '.next', '.turbo', '.claude/worktrees/x'])
-      fs.mkdirSync(path.join(heavy, d), { recursive: true });
-    for (const d of ['node_modules', 'build', 'dist', 'Pods', '.claude/worktrees/x']) fs.writeFileSync(path.join(heavy, d, '.env'), 'F=1\n');
+      fs.mkdirSync(path.posix.join(heavy, d), { recursive: true });
+    for (const d of ['node_modules', 'build', 'dist', 'Pods', '.claude/worktrees/x']) fs.writeFileSync(path.posix.join(heavy, d, '.env'), 'F=1\n');
   });
   it('secrets only in skipped directories → allow', () => is(bash('grep -r FAKE .', heavy), 'allow'));
   it('many secrets — a fast decision (early exit)', () => {
-    const many = path.join(tmp, 'many');
+    const many = path.posix.join(tmp, 'many');
     for (let i = 0; i < 200; i += 1) {
-      fs.mkdirSync(path.join(many, `d${i}`), { recursive: true });
-      fs.writeFileSync(path.join(many, `d${i}`, '.env'), 'F=1\n');
+      fs.mkdirSync(path.posix.join(many, `d${i}`), { recursive: true });
+      fs.writeFileSync(path.posix.join(many, `d${i}`, '.env'), 'F=1\n');
     }
     const t0 = Date.now();
     is(bash('grep -r FAKE .', many), 'deny', 'G-SECRET');
