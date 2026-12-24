@@ -262,7 +262,7 @@ export function spawnSpec(argv, platform = process.platform) {
   // " ends the quoting, %VAR% expands even inside quotes and a line break ends the command
   const bad = argv.find((a) => /["%\r\n]/.test(a));
   if (bad !== undefined) throw new Error(`cannot pass the argument to cmd.exe safely: ${JSON.stringify(bad)}`);
-  const line = argv.map((a) => (/^[\w@.:=+/\\-]+$/.test(a) ? a : `"${a}"`)).join(' ');
+  const line = argv.map((a) => (/^[\w@.:=+/\\-]+$/.test(a) ? a : `"${a.replace(/\\+$/, '$&$&')}"`)).join(' '); // a trailing \ would escape the closing quote
   return [process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${line}"`], { windowsVerbatimArguments: true }];
 }
 

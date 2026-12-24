@@ -19,6 +19,7 @@ test('spawnSpec quotes shim arguments for cmd.exe and refuses what cannot be quo
   const [, args, opts] = spawnSpec(['npm', 'run', 'lint & calc', '@x/web'], 'win32');
   assert.deepEqual(args, ['/d', '/s', '/c', '"npm run "lint & calc" @x/web"']);
   assert.equal(opts.windowsVerbatimArguments, true);
+  assert.equal(spawnSpec(['npm', 'C:\\a b\\'], 'win32')[1][3], '"npm "C:\\a b\\\\""');
   for (const bad of ['a"b', '%PATH%', 'a\nb']) assert.throws(() => spawnSpec(['npm', bad], 'win32'), /safely/);
 });
 
