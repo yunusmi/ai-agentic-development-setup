@@ -6,6 +6,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { spawnSpec } from '../gate.mjs';
+import { checkMarkdown, render } from '../lib/tasks-core.mjs';
 
 const GATE = join(dirname(fileURLToPath(import.meta.url)), '..', 'gate.mjs');
 
@@ -19,6 +20,15 @@ test('spawnSpec quotes shim arguments for cmd.exe and refuses what cannot be quo
   assert.deepEqual(args, ['/d', '/s', '/c', '"npm run "lint & calc" @x/web"']);
   assert.equal(opts.windowsVerbatimArguments, true);
   for (const bad of ['a"b', '%PATH%', 'a\nb']) assert.throws(() => spawnSpec(['npm', bad], 'win32'), /safely/);
+});
+
+test('a TASKS.md checked out with CRLF is not stale, a hand edit still is', () => {
+  const root = mkdtempSync(join(tmpdir(), 'crlf-'));
+  const data = { name: 'R', markdown: { path: 'TASKS.md' }, tasks: [] };
+  writeFileSync(join(root, 'TASKS.md'), render(data).replaceAll('\n', '\r\n'));
+  assert.deepEqual(checkMarkdown(data, root), []);
+  writeFileSync(join(root, 'TASKS.md'), render(data) + 'x');
+  assert.equal(checkMarkdown(data, root).length, 1);
 });
 
 test('gate run really executes npm scripts: a green and a red one', () => {
