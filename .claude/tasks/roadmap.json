@@ -60,7 +60,7 @@
         "harness/claude/hooks/lib/event-log.mjs",
         "harness/scripts/tests/events.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "appendEvent(root, event) пишет одну строку JSON одним appendFileSync, не длиннее 4 КБ, и никогда не бросает исключений",
         "Журнал пишется в основной checkout через git common dir, а не в worktree агента",
@@ -74,8 +74,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-24T14:51:55.993Z"
     },
     {
       "id": "D-002",
@@ -598,7 +598,7 @@
         "harness/claude/hooks/lib/policy.mjs",
         "harness/claude/hooks/tests/dashboard-rule.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Субагент запускает dashboard/server.mjs с --allow-writes — deny; главная сессия — ask",
         "Команда агента с /api/settings/apply или X-Harness-Token — deny (curl, wget, node -e, python -c, PowerShell)",
@@ -608,8 +608,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-24T14:51:56.636Z"
     },
     {
       "id": "D-030",
@@ -748,13 +748,16 @@
         "harness/claude/hooks/tests/config.test.mjs",
         "harness/claude/hooks/tests/guard.test.mjs",
         "harness/claude/hooks/tests/hardening.test.mjs",
-        "harness/claude/hooks/tests/review-regressions.test.mjs"
+        "harness/claude/hooks/tests/review-regressions.test.mjs",
+        "harness/scripts/lib/tasks-core.mjs",
+        "tests/install.test.mjs"
       ],
       "status": "IN_PROGRESS",
       "acceptance": [
         "На Windows gate.mjs run выполняет скрипты npm, pnpm и yarn (раньше ENOENT)",
         "npm test на Windows без падений",
-        "правила guard не ослаблены, поведение на Linux и macOS прежнее"
+        "правила guard не ослаблены, поведение на Linux и macOS прежнее",
+        "CRLF после checkout с core.autocrlf не делает TASKS.md устаревшим"
       ],
       "evidence": [],
       "review": null,

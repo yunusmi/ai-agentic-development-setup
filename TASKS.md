@@ -9,12 +9,12 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-001 | Журнал событий: запись, чтение, маскирование секретов | backend |  | ⬜ TODO |  |  |
+| D-001 | Журнал событий: запись, чтение, маскирование секретов | backend |  | 🟡 IN_PROGRESS |  |  |
 | D-002 | Guard пишет решения deny и ask и сигналы агентов | backend | D-001 | ⬜ TODO |  |  |
 | D-003 | Gate пишет запуски, блокировки Stop-хука, старт и стоп агентов | backend | D-001, D-050 | ⬜ TODO |  |  |
 | D-004 | tasks.mjs пишет смены статусов и получает команду ping | backend | D-001 | ⬜ TODO |  |  |
 | D-005 | Сборка состояния проекта для дашборда (state.mjs) | backend | D-001 | ⬜ TODO |  |  |
-| D-022 | Правило guard G-DASHBOARD | backend |  | ⬜ TODO |  |  |
+| D-022 | Правило guard G-DASHBOARD | backend |  | 🟡 IN_PROGRESS |  |  |
 | D-050 | Windows: gate запускает npm, pnpm и yarn; существующие тесты guard и gate зелёные | backend |  | 🟡 IN_PROGRESS |  |  |
 
 ## Phase 2 — Сервер и каркас
