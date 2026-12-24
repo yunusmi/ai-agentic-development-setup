@@ -60,7 +60,7 @@
         "harness/claude/hooks/lib/event-log.mjs",
         "harness/scripts/tests/events.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "appendEvent(root, event) пишет одну строку JSON одним appendFileSync, не длиннее 4 КБ, и никогда не бросает исключений",
         "Журнал пишется в основной checkout через git common dir, а не в worktree агента",
@@ -74,8 +74,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-24T14:51:55.993Z"
     },
     {
       "id": "D-002",
