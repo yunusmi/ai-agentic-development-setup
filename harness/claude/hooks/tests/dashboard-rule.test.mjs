@@ -48,6 +48,8 @@ describe('G-DASHBOARD: the write API and its token', () => {
     `node <<'EOF'\nfetch('${URL_}')\nEOF`, `echo ${URL_} | xargs curl -X POST`, `U=${URL_} && true; bash -c 'curl ${URL_}'`,
     'curl http://127.0.0.1:4177/api/settings/./apply', 'curl http://127.0.0.1:4177/api/settings/{apply}', 'curl http://127.0.0.1:4177/api/sett""ings/apply',
     'curl http://127.0.0.1:4177/API/x/../settings/apply',
+    'BASE=http://127.0.0.1:4177/api; curl -X POST $BASE/settings/apply', 'curl -X POST "${BASE}/settings/apply"',
+    `cat > x.mjs <<'EOF'\nfetch('${URL_}')\nEOF\nnode x.mjs`, `http POST 127.0.0.1:4177/x X-Harness-Token:abc`,
   ];
   for (const c of CALLS) it(`deny for everyone ← ${c.replace(/\n/g, '⏎')}`, () => {
     for (const who of [{}, SUB]) assert.deepEqual([ev(c, who).decision, ev(c, who).rule], ['deny', 'G-DASHBOARD']);
@@ -59,9 +61,21 @@ describe('G-DASHBOARD: the write API and its token', () => {
   });
 });
 
+describe('G-DASHBOARD: speed', () => {
+  it('large commands do not slow the guard down (a hook that times out is skipped)', () => {
+    const routes = Array.from({ length: 4000 }, (_, i) => `"/api/users/${i}/settings/theme"`).join();
+    for (const c of [`node <<'EOF'\nconst r=[${routes}]\nEOF`, `node x ${'api/settings/'.repeat(1500)}`, `node x ${'/../a'.repeat(3000)}`, `node x ${'$a'.repeat(15000)}`]) {
+      const t0 = Date.now(); ev(c, SUB);
+      assert.ok(Date.now() - t0 < 2500, `${c.slice(0, 30)}: ${Date.now() - t0} ms`);
+    }
+  });
+});
+
 describe('G-DASHBOARD: no false positives', () => {
   const OK = [
-    'grep -rn "X-Harness-Token" harness/scripts', 'rg "/api/settings/apply" harness', 'cat docs/dashboard.md', 'git commit -m "dashboard: X-Harness-Token and --allow-writes"',
+    'grep -rn "X-Harness-Token" harness/scripts', 'grep -rn "\\--allow-writes" . | sort', 'Get-ChildItem -Recurse | Select-String "X-Harness-Token" | Select-Object -First 5',
+    'node harness/scripts/tasks.mjs set D-020 IN_REVIEW --evidence "X-Harness-Token: checked, --allow-writes too"', 'node --test --test-name-pattern="X-Harness-Token" t.mjs',
+    'curl https://example.com/api/user/settings/apply-theme', 'curl https://example.com/api/settings/apply-theme', 'node harness/scripts/dashboard/server.mjs --port $PORT', 'rg "/api/settings/apply" harness', 'cat docs/dashboard.md', 'git commit -m "dashboard: X-Harness-Token and --allow-writes"',
     'git log --grep=allow-writes', "echo 'run it with --allow-writes'", 'curl http://127.0.0.1:4177/api/state', 'curl -X POST http://localhost:3000/api/settings',
     'curl http://localhost:3000/api/apply', 'node --test harness/scripts/dashboard/tests/settings.test.mjs', 'deno run --allow-write x.ts',
     "sed -n '/--allow-writes/p' harness/scripts/dashboard/server.mjs", 'node --check harness/scripts/dashboard/server.mjs',

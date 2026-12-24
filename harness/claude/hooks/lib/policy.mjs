@@ -975,11 +975,15 @@ function checkHttp(argv) {
 // ---------------------------------------------------------------- dashboard
 
 // Programs that only show or search text: mentioning the dashboard API in their arguments is not a request to it.
-const DASH_TEXT = (b) => VIEWERS.has(b) || GREPS.has(b) || PRINTERS.has(b) || ['git', 'gh', 'sed', 'select-string', 'get-content'].includes(b.toLowerCase());
-const DASH_WRITE_API = /api\/\S*settings\/\S*apply|x-harness-token/i;
+const DASH_VIEW = new Set(['git', 'gh', 'sed', 'sort', 'uniq', 'findstr', 'select-string', 'sls', 'get-content', 'gc', 'select-object', 'where-object', 'measure-object',
+  'format-table', 'write-output', 'write-host', 'out-file', 'set-content', 'add-content']);
+const DASH_TEXT = (b, argv) => VIEWERS.has(b) || GREPS.has(b) || PRINTERS.has(b) || DASH_VIEW.has(b.toLowerCase()) || (b === 'node' && /(^|\/)tasks\.mjs$/.test(norm(argv[1])));
+// Every quantifier is bounded: this runs on whole commands and heredoc bodies, and a slow guard is a skipped guard.
+// The base of the URL may be in a variable: $BASE/settings/apply. The token counts only as a header with a value.
+const DASH_WRITE_API = /(?:\bapi|\$[\w:]{1,60})\/{1,3}settings\/{1,3}apply(?![\w-])|x-harness-token\s{0,5}[:=,]/i;
 const DASH_ALLOW_WRITES = /(^|[^\w-])--allow-writes(?![\w-])/i;
 // Quotes, PowerShell backticks, backslashes and curl globs that split a name without changing it.
-const dashPlain = (s) => String(s).replace(/\\/g, '/').replace(/[`'"^{}[\]]/g, '');
+const dashPlain = (s) => String(s).replace(/\\/g, '/').replace(/[`'"^{}[\]]/g, '').replace(/\/(?:\.\/)+/g, '/').replace(/\/[^/\s]{1,60}\/\.\.\//g, '/');
 
 /**
  * G-DASHBOARD: settings are written only by the owner, with the token printed in the owner's terminal.
@@ -989,13 +993,18 @@ const dashPlain = (s) => String(s).replace(/\\/g, '/').replace(/[`'"^{}[\]]/g, '
 function checkDashboard(seg, b, input, dir, state) {
   const own = [...seg.argv, ...seg.assigns, ...seg.redirects.map((r) => r.target), ...seg.heredocs.map((h) => h.body ?? '')].map(dashPlain).join(' ');
   // Text printed into a pipe reaches the next command: `echo <url> | xargs curl`.
-  const text = seg.pipedFrom ? `${state.text} ${own}` : own;
+  let text = seg.pipedFrom ? `${state.text} ${own}` : own;
   state.text = text;
-  if (DASH_TEXT(b)) return null;
+  if (DASH_TEXT(b, seg.argv)) {
+    // A script written here and started later in the same command: `cat > x.mjs <<EOF ... ; node x.mjs`.
+    for (const r of seg.redirects) if (r.op.startsWith('>')) state.files.set(resolveFrom(dir, r.target), text);
+    return null;
+  }
+  if (state.files.size) for (const w of seg.argv) text += ` ${state.files.get(resolveFrom(dir, w)) ?? ''}`;
   if (DASH_WRITE_API.test(text)) return ['deny', 'G-DASHBOARD', 'the dashboard settings API and its token belong to the project owner — agents do not call it'];
   // Unknown arguments of the dashboard server may contain the flag.
   const server = seg.argv.some((w) => /(^|\/)dashboard\/server\.mjs$/i.test(resolveFrom(dir, dashPlain(w))));
-  if (DASH_ALLOW_WRITES.test(text) || (server && seg.argv.slice(1).some((w) => /[$`]/.test(w))))
+  if (DASH_ALLOW_WRITES.test(text) || (server && seg.argv.some((w, i) => i > 0 && /[$`]/.test(w) && seg.argv[i - 1] !== '--port')))
     return [input.agent_id ? 'deny' : 'ask', 'G-DASHBOARD', 'the dashboard server with --allow-writes is started by the project owner in their own terminal'];
   return null;
 }
@@ -1144,7 +1153,7 @@ function checkBash(command, input, opts) {
   const shellEnv = { prod: false, pghost: null, git: [] };
   let prevSecret = false;
   let prevWords = [];
-  const dashboard = { text: '' };
+  const dashboard = { text: '', files: new Map() };
 
   for (const seg of parsed.segments) {
     const a = seg.argv;
