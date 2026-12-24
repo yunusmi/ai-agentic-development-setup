@@ -598,7 +598,7 @@
         "harness/claude/hooks/lib/policy.mjs",
         "harness/claude/hooks/tests/dashboard-rule.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Субагент запускает dashboard/server.mjs с --allow-writes — deny; главная сессия — ask",
         "Команда агента с /api/settings/apply или X-Harness-Token — deny (curl, wget, node -e, python -c, PowerShell)",
@@ -608,8 +608,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-24T14:51:56.636Z"
     },
     {
       "id": "D-030",
