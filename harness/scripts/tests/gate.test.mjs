@@ -1,13 +1,15 @@
 import { test } from 'node:test';
 process.env.HARNESS_ALLOW_CONFIG_OVERRIDE = '1'; // tests set HARNESS_CONFIG ad hoc (honoured only with this flag)
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync, realpathSync } from 'node:fs';
+import { tmpdir as osTmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { classify, plan, changedFiles, repoRoot, fingerprint, stopHookDecision as decideStop } from '../gate.mjs';
 
+// Windows TEMP may be an 8.3 short path (RUNNER~1), while git prints the long one.
+const tmpdir = () => realpathSync.native(osTmpdir());
 const changedFilesOf = (dir) => changedFiles(repoRoot(dir));
 const GATE = join(dirname(fileURLToPath(import.meta.url)), '..', 'gate.mjs');
 const sh = (cwd, ...a) => spawnSync('git', a, { cwd, encoding: 'utf8' });
@@ -706,10 +708,16 @@ test('an unsafe markdown.path is not a tracker file: the file is classified norm
   // a code file named as markdown.path stays a code file
   w('.claude/tasks/roadmap.json', road('src/notes.txt'));
   assert.equal(plan(dir, ['src/notes.txt'], {}).checks[0].uncovered, true);
-  // a symlinked TASKS.md is not a tracker file either
-  w('.claude/tasks/roadmap.json', road('TASKS.md'));
+});
+
+test('a symlinked TASKS.md is not a tracker file', (t) => {
+  const { dir, w } = repo();
+  w('.claude/tasks/roadmap.json', JSON.stringify({ markdown: { path: 'TASKS.md' } }));
   writeFileSync(join(dir, 'real.md'), 'x');
-  spawnSync('ln', ['-s', 'real.md', join(dir, 'TASKS.md')]);
+  try { symlinkSync('real.md', join(dir, 'TASKS.md')); } catch (e) {
+    if (e.code !== 'EPERM') throw e;
+    return t.skip('symlinks need extra rights on this Windows');
+  }
   assert.equal(plan(dir, ['TASKS.md'], {}).classification.docsOnly, true);
 });
 

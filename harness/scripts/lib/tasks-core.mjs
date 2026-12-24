@@ -388,7 +388,8 @@ export function checkMarkdown(data, root) {
   const fix = 'regenerate: node scripts/harness/tasks.mjs render --out TASKS.md';
   let cur;
   try { cur = fs.readFileSync(abs, 'utf8'); } catch { return [`${rel} is missing — ${fix}`]; }
-  return cur === render(data) ? [] : [`${rel} is stale or edited by hand — ${fix}`];
+  // core.autocrlf checks the snapshot out with CRLF: line endings are not an edit
+  return cur.replaceAll('\r\n', '\n') === render(data) ? [] : [`${rel} is stale or edited by hand — ${fix}`];
 }
 
 /** Writes `text` to a repo-relative Markdown path after the shared safety check; throws on an unsafe path. */

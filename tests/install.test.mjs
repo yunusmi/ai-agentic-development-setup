@@ -271,9 +271,9 @@ test('end to end: installed harness tests pass and the guard works', () => {
   delete childEnv.NODE_TEST_CONTEXT;
   const tests = spawnSync(process.execPath, ['--test', ...files], { cwd: repo, encoding: 'utf8', env: childEnv });
   assert.equal(tests.status, 0, tests.stdout.slice(-3000) + tests.stderr.slice(-1000));
-  const pass = Number((tests.stdout.match(/^# pass (\d+)/m) || [])[1]);
+  const pass = Number((tests.stdout.match(/^[#ℹ] pass (\d+)/mu) || [])[1]);
   assert.ok(pass > 0, `installed harness tests did not run:\n${tests.stdout.slice(-1500)}`);
-  assert.match(tests.stdout, /^# fail 0/m);
+  assert.match(tests.stdout, /^[#ℹ] fail 0/mu);
 
   const guard = (command) => spawnSync(process.execPath, ['.claude/hooks/guard.mjs'], {
     cwd: repo,

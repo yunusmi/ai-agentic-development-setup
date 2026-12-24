@@ -48,51 +48,51 @@ function initRepo(dir, branch) {
   fs.mkdirSync(dir, { recursive: true });
   git(dir, 'init', '-q');
   git(dir, 'symbolic-ref', 'HEAD', `refs/heads/${branch}`);
-  fs.writeFileSync(path.join(dir, 'README.md'), '# t186a\n');
+  fs.writeFileSync(path.posix.join(dir, 'README.md'), '# t186a\n');
   git(dir, 'add', 'README.md');
   git(dir, 'commit', '-q', '-m', 'init');
 }
 
 function setupRepos() {
-  const raw = fs.mkdtempSync(path.join(os.tmpdir(), 't186a-'));
-  const base = fs.realpathSync(raw);
+  const raw = fs.mkdtempSync(path.posix.join(os.tmpdir(), 't186a-'));
+  const base = fs.realpathSync.native(raw).replaceAll(path.sep, '/');
   C.RAW_BASE = raw; // on macOS /var/... is a symlink to /private/var/...
   C.BASE = base;
   C.HOME = os.homedir();
 
-  C.BARE = path.join(base, 'origin.git');
+  C.BARE = path.posix.join(base, 'origin.git');
   fs.mkdirSync(C.BARE);
   git(C.BARE, 'init', '-q', '--bare');
 
   // Main worktree on the main branch (as the project root).
-  C.MAIN = path.join(base, 'repo');
+  C.MAIN = path.posix.join(base, 'repo');
   initRepo(C.MAIN, 'main');
   git(C.MAIN, 'remote', 'add', 'origin', C.BARE);
-  fs.appendFileSync(path.join(C.MAIN, '.git', 'info', 'exclude'), '.claude/worktrees/\n');
+  fs.appendFileSync(path.posix.join(C.MAIN, '.git', 'info', 'exclude'), '.claude/worktrees/\n');
   for (const b of ['development', 'release/1.0', 'feat/T-1-x', 'feat/T-2-y']) git(C.MAIN, 'branch', b);
 
   // Sibling worktrees and nested ones (like .claude/worktrees/agent-* in a real repo).
-  C.WT_DEV = path.join(base, 'repo-dev');
-  C.WT_REL = path.join(base, 'repo-rel');
-  C.WT_FEAT = path.join(C.MAIN, '.claude', 'worktrees', 'feat');
-  C.WT_OTHER = path.join(C.MAIN, '.claude', 'worktrees', 'other');
+  C.WT_DEV = path.posix.join(base, 'repo-dev');
+  C.WT_REL = path.posix.join(base, 'repo-rel');
+  C.WT_FEAT = path.posix.join(C.MAIN, '.claude', 'worktrees', 'feat');
+  C.WT_OTHER = path.posix.join(C.MAIN, '.claude', 'worktrees', 'other');
   git(C.MAIN, 'worktree', 'add', '-q', C.WT_DEV, 'development');
   git(C.MAIN, 'worktree', 'add', '-q', C.WT_REL, 'release/1.0');
   git(C.MAIN, 'worktree', 'add', '-q', C.WT_FEAT, 'feat/T-1-x');
   git(C.MAIN, 'worktree', 'add', '-q', C.WT_OTHER, 'feat/T-2-y');
 
   // A plain directory whose name starts with the main worktree path (a startsWith trap).
-  C.SIBLING = path.join(base, 'repo-sibling');
+  C.SIBLING = path.posix.join(base, 'repo-sibling');
   fs.mkdirSync(C.SIBLING);
 
   // A completely different repository.
-  C.UNRELATED = path.join(base, 'unrelated');
+  C.UNRELATED = path.posix.join(base, 'unrelated');
   initRepo(C.UNRELATED, 'main');
 
   for (const d of [
-    path.join(C.MAIN, 'apps'),
-    path.join(C.WT_FEAT, 'apps', 'web'),
-    path.join(C.WT_REL, 'apps'),
+    path.posix.join(C.MAIN, 'apps'),
+    path.posix.join(C.WT_FEAT, 'apps', 'web'),
+    path.posix.join(C.WT_REL, 'apps'),
   ]) {
     fs.mkdirSync(d, { recursive: true });
   }

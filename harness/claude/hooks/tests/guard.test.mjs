@@ -28,23 +28,23 @@ function git(cwd, ...args) {
 }
 
 before(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'harness-guard-')));
-  const bare = path.join(tmp, 'remote.git');
-  repo = path.join(tmp, 'repo');
-  wt = path.join(tmp, 'wt');
+  tmp = fs.realpathSync.native(fs.mkdtempSync(path.posix.join(os.tmpdir(), 'harness-guard-'))).replaceAll(path.sep, '/');
+  const bare = path.posix.join(tmp, 'remote.git');
+  repo = path.posix.join(tmp, 'repo');
+  wt = path.posix.join(tmp, 'wt');
   fs.mkdirSync(repo);
   git(tmp, 'init', '--bare', bare);
   git(repo, 'init');
-  fs.writeFileSync(path.join(repo, 'README.md'), 'test\n');
+  fs.writeFileSync(path.posix.join(repo, 'README.md'), 'test\n');
   git(repo, 'add', '.');
   git(repo, 'commit', '-m', 'init');
   git(repo, 'remote', 'add', 'origin', bare);
   for (const b of ['development', 'release/1.0', 'feat/T-1']) git(repo, 'branch', b);
   git(repo, 'worktree', 'add', '-b', 'feat/T-2', wt);
-  secretsDir = path.join(tmp, 'secrets');
+  secretsDir = path.posix.join(tmp, 'secrets');
   fs.mkdirSync(secretsDir);
-  fs.writeFileSync(path.join(secretsDir, '.env'), 'FAKE_SECRET=synthetic-not-a-real-value\n');
-  fs.writeFileSync(path.join(secretsDir, '.env.example'), 'FAKE_SECRET=\n');
+  fs.writeFileSync(path.posix.join(secretsDir, '.env'), 'FAKE_SECRET=synthetic-not-a-real-value\n');
+  fs.writeFileSync(path.posix.join(secretsDir, '.env.example'), 'FAKE_SECRET=\n');
 });
 
 after(() => {
@@ -112,8 +112,8 @@ describe('positive dev commands (no false positives expected)', () => {
 });
 
 describe('G-SECRET', () => {
-  it('Read .env → deny', () => expect(tool('Read', { file_path: path.join(secretsDir, '.env') }), 'deny', 'G-SECRET'));
-  it('Read .env.example → allow', () => expect(tool('Read', { file_path: path.join(secretsDir, '.env.example') }), 'allow'));
+  it('Read .env → deny', () => expect(tool('Read', { file_path: path.posix.join(secretsDir, '.env') }), 'deny', 'G-SECRET'));
+  it('Read .env.example → allow', () => expect(tool('Read', { file_path: path.posix.join(secretsDir, '.env.example') }), 'allow'));
   for (const p of ['apps/api/.env.production', '.env.local', 'infrastructure/x-firebase-adminsdk-abc.json', 'apps/android/app/google-services.json', 'apps/android/keystore.properties', 'release.jks', 'AuthKey_X.p8', 'cert.pem', '~/.ssh/id_ed25519', '~/.aws/credentials', '~/.config/gh/hosts.yml', '~/.netrc', 'apps\\api\\.env'])
     it(`Read ${p} → deny`, () => expect(tool('Read', { file_path: p }), 'deny', 'G-SECRET'));
   it('Edit .env → deny', () => expect(tool('Edit', { file_path: '.env', old_string: 'a', new_string: 'b' }), 'deny', 'G-SECRET'));
@@ -237,7 +237,7 @@ describe('G-RM', () => {
 describe('G-HARNESS', () => {
   for (const cmd of ['echo {} > .claude/settings.json', 'sed -i "" s/a/b/ .claude/hooks/guard.mjs', 'rm .claude/hooks/lib/policy.mjs', 'mv .claude/settings.json /tmp/', 'cp /tmp/x .claude/agents/reviewer.md', 'tee .claude/settings.local.json < x'])
     it(`${cmd} → ask`, () => expect(bash(cmd), 'ask', 'G-HARNESS'));
-  it('Edit .claude/hooks/guard.mjs → ask', () => expect(tool('Edit', { file_path: path.join(repo, '.claude/hooks/guard.mjs'), old_string: 'a', new_string: 'b' }), 'ask', 'G-HARNESS'));
+  it('Edit .claude/hooks/guard.mjs → ask', () => expect(tool('Edit', { file_path: path.posix.join(repo, '.claude/hooks/guard.mjs'), old_string: 'a', new_string: 'b' }), 'ask', 'G-HARNESS'));
 });
 
 describe('G-INDIRECT', () => {
@@ -247,15 +247,15 @@ describe('G-INDIRECT', () => {
 
 describe('G-WORKTREE', () => {
   it('a subagent edits a file in a foreign worktree → deny', () =>
-    expect(tool('Edit', { file_path: path.join(repo, 'README.md'), old_string: 'a', new_string: 'b' }, { cwd: wt, agent_id: 'a1', agent_type: 'backend' }), 'deny', 'G-WORKTREE'));
+    expect(tool('Edit', { file_path: path.posix.join(repo, 'README.md'), old_string: 'a', new_string: 'b' }, { cwd: wt, agent_id: 'a1', agent_type: 'backend' }), 'deny', 'G-WORKTREE'));
   it('the main session edits a file in a foreign worktree → ask', () =>
-    expect(tool('Write', { file_path: path.join(wt, 'x.md'), content: 'x' }, { cwd: repo }), 'ask', 'G-WORKTREE'));
+    expect(tool('Write', { file_path: path.posix.join(wt, 'x.md'), content: 'x' }, { cwd: repo }), 'ask', 'G-WORKTREE'));
   it('a subagent edits a file in its own worktree → allow', () =>
-    expect(tool('Edit', { file_path: path.join(wt, 'README.md'), old_string: 'a', new_string: 'b' }, { cwd: wt, agent_id: 'a1' }), 'allow'));
+    expect(tool('Edit', { file_path: path.posix.join(wt, 'README.md'), old_string: 'a', new_string: 'b' }, { cwd: wt, agent_id: 'a1' }), 'allow'));
   it('git -C <foreign> commit from a subagent → deny', () =>
     expect(bash(`git -C ${repo} commit -m x`, { cwd: wt, agent_id: 'a1' }), 'deny', 'G-WORKTREE'));
   it('a redirect write into a foreign worktree from a subagent → deny', () =>
-    expect(bash(`echo x > ${path.join(repo, 'f.txt')}`, { cwd: wt, agent_id: 'a1' }), 'deny', 'G-WORKTREE'));
+    expect(bash(`echo x > ${path.posix.join(repo, 'f.txt')}`, { cwd: wt, agent_id: 'a1' }), 'deny', 'G-WORKTREE'));
 });
 
 describe('G-REVIEWER', () => {
@@ -265,7 +265,7 @@ describe('G-REVIEWER', () => {
   for (const cmd of ['echo x > f', 'git commit -m x', 'git checkout feat/T-1', 'sed -i "" s/a/b/ f', 'touch f', 'npm i left-pad', 'rm f', 'pnpm test -- -u', 'find . -name x -delete', 'node -e "1"', 'python3 -c "1"', 'git branch new-branch'])
     it(`reviewer: ${cmd} → deny`, () => expect(bash(cmd, rv), 'deny', 'G-REVIEWER'));
   for (const t of ['Edit', 'Write', 'NotebookEdit'])
-    it(`reviewer: ${t} → deny`, () => expect(tool(t, { file_path: path.join(repo, 'README.md') }, rv), 'deny', 'G-REVIEWER'));
+    it(`reviewer: ${t} → deny`, () => expect(tool(t, { file_path: path.posix.join(repo, 'README.md') }, rv), 'deny', 'G-REVIEWER'));
   it('another agent: git commit → allow', () => expect(bash('git commit -m x', { agent_id: 'b1', agent_type: 'backend' }), 'allow'));
 });
 
@@ -295,7 +295,7 @@ describe('G-FAIL and the guard.mjs process', () => {
   });
   it('empty stdin → exit 2', () => assert.equal(run('').status, 2));
   it('the reason does not contain the secret value', () => {
-    const r = run(JSON.stringify({ tool_name: 'Bash', tool_input: { command: `cat ${path.join(secretsDir, '.env')}` }, cwd: repo }));
+    const r = run(JSON.stringify({ tool_name: 'Bash', tool_input: { command: `cat ${path.posix.join(secretsDir, '.env')}` }, cwd: repo }));
     assert.equal(r.status, 2);
     assert.doesNotMatch(r.stderr, /synthetic-not-a-real-value/);
   });

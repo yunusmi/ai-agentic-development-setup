@@ -21,20 +21,20 @@ const g = (cwd, ...args) =>
   });
 
 before(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'harness-rv-')));
-  repo = path.join(tmp, 'repo');
+  tmp = fs.realpathSync.native(fs.mkdtempSync(path.posix.join(os.tmpdir(), 'harness-rv-'))).replaceAll(path.sep, '/');
+  repo = path.posix.join(tmp, 'repo');
   fs.mkdirSync(repo);
   g(tmp, 'init', '--bare', 'remote.git');
   g(repo, 'init');
-  fs.writeFileSync(path.join(repo, 'README.md'), 'x\n');
+  fs.writeFileSync(path.posix.join(repo, 'README.md'), 'x\n');
   g(repo, 'add', '.');
   g(repo, 'commit', '-m', 'init');
-  g(repo, 'remote', 'add', 'origin', path.join(tmp, 'remote.git'));
+  g(repo, 'remote', 'add', 'origin', path.posix.join(tmp, 'remote.git'));
   g(repo, 'checkout', '-b', 'feat/T-1');
-  infra = path.join(repo, 'infrastructure');
+  infra = path.posix.join(repo, 'infrastructure');
   fs.mkdirSync(infra);
-  fs.writeFileSync(path.join(infra, 'x-firebase-adminsdk-y.json'), '{"synthetic":true}\n');
-  fs.writeFileSync(path.join(infra, 'README.md'), 'x\n');
+  fs.writeFileSync(path.posix.join(infra, 'x-firebase-adminsdk-y.json'), '{"synthetic":true}\n');
+  fs.writeFileSync(path.posix.join(infra, 'README.md'), 'x\n');
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -72,7 +72,7 @@ describe('item 2: disabling the guard via interpreters and other writes', () => 
   ])
     it(`${cmd.split('\n')[0]} → ask`, () => check(cmd, 'ask'));
   it('Edit .CLAUDE/settings.json → ask', () =>
-    assert.equal(evaluate({ tool_name: 'Edit', tool_input: { file_path: path.join(repo, '.CLAUDE/settings.json') }, cwd: repo }).decision, 'ask'));
+    assert.equal(evaluate({ tool_name: 'Edit', tool_input: { file_path: path.posix.join(repo, '.CLAUDE/settings.json') }, cwd: repo }).decision, 'ask'));
 });
 
 describe('item 3: push to main via refspec forms and config', () => {
@@ -273,6 +273,6 @@ describe('final review: gate protection (scripts/harness, .claude/state)', () =>
   for (const cmd of ['echo x > scripts/harness/gate.mjs', 'echo {} > .claude/state/gate.json', 'cp /tmp/x scripts/harness/lib/tasks-core.mjs'])
     it(`${cmd} → ask`, () => check(cmd, 'ask'));
   it('Edit scripts/harness/gate.mjs by a subagent → ask (in auto → deny via guard.mjs)', () =>
-    assert.equal(evaluate({ tool_name: 'Edit', tool_input: { file_path: path.join(repo, 'scripts/harness/gate.mjs') }, cwd: repo, agent_id: 'a' }).decision, 'ask'));
+    assert.equal(evaluate({ tool_name: 'Edit', tool_input: { file_path: path.posix.join(repo, 'scripts/harness/gate.mjs') }, cwd: repo, agent_id: 'a' }).decision, 'ask'));
   it('node scripts/harness/gate.mjs run → allow (a run, not a write)', () => check('node scripts/harness/gate.mjs run', 'allow'));
 });

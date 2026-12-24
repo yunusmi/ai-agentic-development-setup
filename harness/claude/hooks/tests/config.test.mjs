@@ -18,13 +18,13 @@ let tmp;
 let repo;
 
 before(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'guard-config-')));
-  repo = path.join(tmp, 'repo');
+  tmp = fs.realpathSync.native(fs.mkdtempSync(path.posix.join(os.tmpdir(), 'guard-config-'))).replaceAll(path.sep, '/');
+  repo = path.posix.join(tmp, 'repo');
   fs.mkdirSync(repo);
   const git = (...a) =>
     execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'init.defaultBranch=main', ...a], { cwd: repo, stdio: 'ignore' });
   git('init');
-  fs.writeFileSync(path.join(repo, 'README.md'), 'x\n');
+  fs.writeFileSync(path.posix.join(repo, 'README.md'), 'x\n');
   git('add', '.');
   git('commit', '-m', 'init');
   git('branch', 'trunk');
@@ -35,7 +35,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 let n = 0;
 function writeConfig(obj, raw) {
-  const p = path.join(tmp, `cfg-${n++}.json`);
+  const p = path.posix.join(tmp, `cfg-${n++}.json`);
   fs.writeFileSync(p, raw ?? JSON.stringify(obj));
   return p;
 }
@@ -58,7 +58,7 @@ const verdict = (r) => (r.status === 2 ? 'deny' : r.stdout.includes('"ask"') ? '
 
 describe('config loading', () => {
   it('missing project file (no HARNESS_CONFIG) → defaults', () => {
-    const proj = path.join(tmp, 'proj-empty');
+    const proj = path.posix.join(tmp, 'proj-empty');
     fs.mkdirSync(proj, { recursive: true });
     const { config, source } = loadConfig({ projectDir: proj, env: {} });
     assert.equal(source, null);
@@ -66,21 +66,21 @@ describe('config loading', () => {
     assert.deepEqual(config.git.protectedBranches, DEFAULTS.git.protectedBranches);
   });
   it('HARNESS_CONFIG set but file missing → throws (never a silent fallback)', () =>
-    assert.throws(() => loadConfig({ env: { HARNESS_CONFIG: path.join(tmp, 'nope.json') } }), /nope\.json/));
+    assert.throws(() => loadConfig({ env: { HARNESS_CONFIG: path.posix.join(tmp, 'nope.json') } }), /nope\.json/));
   it('HARNESS_CONFIG set but unreadable (a directory) → throws', () => assert.throws(() => loadConfig({ env: { HARNESS_CONFIG: tmp } })));
   it('HARNESS_CONFIG relative → throws', () => assert.throws(() => loadConfig({ env: { HARNESS_CONFIG: 'harness.config.json' } }), /absolute/));
   it('HARNESS_CONFIG set but empty → throws', () => assert.throws(() => loadConfig({ env: { HARNESS_CONFIG: '' } })));
   it('a missing HARNESS_CONFIG is not rescued by a valid project file', () => {
-    const proj = path.join(tmp, 'proj-b');
-    fs.mkdirSync(path.join(proj, '.claude'), { recursive: true });
-    fs.writeFileSync(path.join(proj, '.claude', 'harness.config.json'), '{}');
-    assert.throws(() => loadConfig({ projectDir: proj, env: { HARNESS_CONFIG: path.join(tmp, 'nope.json') } }));
+    const proj = path.posix.join(tmp, 'proj-b');
+    fs.mkdirSync(path.posix.join(proj, '.claude'), { recursive: true });
+    fs.writeFileSync(path.posix.join(proj, '.claude', 'harness.config.json'), '{}');
+    assert.throws(() => loadConfig({ projectDir: proj, env: { HARNESS_CONFIG: path.posix.join(tmp, 'nope.json') } }));
   });
   it('no env and no project dir → defaults', () => assert.equal(loadConfig({ env: {} }).source, null));
   it('HARNESS_CONFIG wins over the project file', () => {
-    const proj = path.join(tmp, 'proj-a');
-    fs.mkdirSync(path.join(proj, '.claude'), { recursive: true });
-    fs.writeFileSync(path.join(proj, '.claude', 'harness.config.json'), JSON.stringify({ git: { protectedBranches: ['a'] } }));
+    const proj = path.posix.join(tmp, 'proj-a');
+    fs.mkdirSync(path.posix.join(proj, '.claude'), { recursive: true });
+    fs.writeFileSync(path.posix.join(proj, '.claude', 'harness.config.json'), JSON.stringify({ git: { protectedBranches: ['a'] } }));
     const explicit = writeConfig({ git: { protectedBranches: ['b'] } });
     assert.deepEqual(loadConfig({ projectDir: proj, env: { HARNESS_CONFIG: explicit } }).config.git.protectedBranches, ['b']);
     assert.deepEqual(loadConfig({ projectDir: proj, env: {} }).config.git.protectedBranches, ['a']);
@@ -131,7 +131,7 @@ describe('guard process and config errors (fail-closed)', () => {
     assert.match(r.stderr, /\[G-FAIL\]/);
   });
   it('HARNESS_CONFIG pointing to a missing file → deny with [G-FAIL] (fail-closed)', () => {
-    const r = runGuard('ls', path.join(tmp, 'absent.json'));
+    const r = runGuard('ls', path.posix.join(tmp, 'absent.json'));
     assert.equal(r.status, 2);
     assert.match(r.stderr, /\[G-FAIL\]/);
   });
@@ -143,7 +143,7 @@ describe('guard process and config errors (fail-closed)', () => {
     }
   });
   it('no HARNESS_CONFIG and no project file → defaults (allow ls, deny push to main)', () => {
-    const proj = path.join(tmp, 'proj-empty2');
+    const proj = path.posix.join(tmp, 'proj-empty2');
     fs.mkdirSync(proj, { recursive: true });
     assert.equal(verdict(runGuard('ls', null, { CLAUDE_PROJECT_DIR: proj })), 'allow');
     assert.equal(verdict(runGuard('git push origin main', null, { CLAUDE_PROJECT_DIR: proj })), 'deny');
@@ -246,7 +246,7 @@ describe('agents.reviewerType (G-REVIEWER)', () => {
     assert.equal(asType(cfg, 'reviewer', 'touch f').decision, 'allow');
   });
   it('the reviewer cannot Edit', () => {
-    const r = evaluate({ tool_name: 'Edit', tool_input: { file_path: path.join(repo, 'a.txt') }, cwd: repo, agent_id: 'a', agent_type: 'auditor' }, { projectDir: repo, config: merge({ agents: { reviewerType: 'auditor' } }) });
+    const r = evaluate({ tool_name: 'Edit', tool_input: { file_path: path.posix.join(repo, 'a.txt') }, cwd: repo, agent_id: 'a', agent_type: 'auditor' }, { projectDir: repo, config: merge({ agents: { reviewerType: 'auditor' } }) });
     assert.equal(r.rule, 'G-REVIEWER');
   });
 });
@@ -257,23 +257,23 @@ describe('secrets.extraFiles / allowFiles (G-SECRET)', () => {
   it('extraFiles add secret patterns', () => {
     const cfg = { secrets: { extraFiles: ['**/vault.yml', 'creds/*.json', 'private.txt'] } };
     for (const f of ['vault.yml', 'a/b/vault.yml', 'creds/x.json', 'private.txt'])
-      assert.equal(read(cfg, path.join(repo, f)).rule, 'G-SECRET', f);
-    assert.equal(read({}, path.join(repo, 'vault.yml')).decision, 'allow');
-    assert.equal(read(cfg, path.join(repo, 'other.yml')).decision, 'allow');
+      assert.equal(read(cfg, path.posix.join(repo, f)).rule, 'G-SECRET', f);
+    assert.equal(read({}, path.posix.join(repo, 'vault.yml')).decision, 'allow');
+    assert.equal(read(cfg, path.posix.join(repo, 'other.yml')).decision, 'allow');
   });
   it('extraFiles also apply to Bash and recursive search', () => {
     const cfg = { secrets: { extraFiles: ['private.txt'] } };
     assert.equal(withCfg(cfg, 'cat private.txt').rule, 'G-SECRET');
-    const dir = fs.mkdtempSync(path.join(tmp, 'tree-'));
-    fs.writeFileSync(path.join(dir, 'private.txt'), 'x');
+    const dir = fs.mkdtempSync(path.posix.join(tmp, 'tree-'));
+    fs.writeFileSync(path.posix.join(dir, 'private.txt'), 'x');
     assert.equal(withCfg(cfg, 'grep -rn foo .', { cwd: dir }).rule, 'G-SECRET');
     assert.equal(withCfg({}, 'grep -rn foo .', { cwd: dir }).decision, 'allow');
   });
   it('allowFiles are never secrets', () => {
     const cfg = { secrets: { allowFiles: ['**/.env.sample', 'config/.env'] } };
-    assert.equal(read(cfg, path.join(repo, 'config', '.env')).decision, 'allow');
-    assert.equal(read(cfg, path.join(repo, '.env')).rule, 'G-SECRET');
-    assert.equal(read(cfg, path.join(repo, 'x', '.env.sample')).decision, 'allow');
+    assert.equal(read(cfg, path.posix.join(repo, 'config', '.env')).decision, 'allow');
+    assert.equal(read(cfg, path.posix.join(repo, '.env')).rule, 'G-SECRET');
+    assert.equal(read(cfg, path.posix.join(repo, 'x', '.env.sample')).decision, 'allow');
   });
   it('isSecretPath follows the config installed by the last evaluate()', () => {
     withCfg({ secrets: { extraFiles: ['zzz.cfg'] } }, 'ls');
@@ -285,7 +285,7 @@ describe('secrets.extraFiles / allowFiles (G-SECRET)', () => {
 
 describe('harness config is a protected harness file', () => {
   it('editing .claude/harness.config.json asks (G-HARNESS)', () => {
-    const r = evaluate({ tool_name: 'Write', tool_input: { file_path: path.join(repo, '.claude', 'harness.config.json') }, cwd: repo }, { projectDir: repo, config: merge({}) });
+    const r = evaluate({ tool_name: 'Write', tool_input: { file_path: path.posix.join(repo, '.claude', 'harness.config.json') }, cwd: repo }, { projectDir: repo, config: merge({}) });
     assert.equal(r.rule, 'G-HARNESS');
     assert.equal(withCfg({}, 'echo {} > .claude/harness.config.json').rule, 'G-HARNESS');
   });
@@ -315,14 +315,14 @@ describe('HARNESS_CONFIG override path is a protected harness file', () => {
     const file = writeConfig({});
     for (const t of ['Edit', 'Write'])
       assert.equal(ev({ tool_name: t, tool_input: { file_path: file }, cwd: repo }, file).rule, 'G-HARNESS', t);
-    assert.equal(ev({ tool_name: 'Write', tool_input: { file_path: path.join(tmp, 'other.json') }, cwd: repo }, file).decision, 'allow');
+    assert.equal(ev({ tool_name: 'Write', tool_input: { file_path: path.posix.join(tmp, 'other.json') }, cwd: repo }, file).decision, 'allow');
   });
   it('redirects, tee and sed -i onto the override file → ask G-HARNESS (also via a relative path)', () => {
     const file = writeConfig({});
-    const rel = path.relative(repo, file);
+    const rel = path.relative(repo, file).replaceAll(path.sep, '/');
     for (const c of [`echo {} > ${file}`, `echo {} > ${rel}`, `tee ${file}`, `sed -i s/a/b/ ${file}`, `cp /tmp/x ${file}`])
       assert.equal(ev({ tool_name: 'Bash', tool_input: { command: c }, cwd: repo }, file).rule, 'G-HARNESS', c);
-    assert.equal(ev({ tool_name: 'Bash', tool_input: { command: 'echo x > ' + path.join(tmp, 'plain.txt') }, cwd: repo }, file).decision, 'allow');
+    assert.equal(ev({ tool_name: 'Bash', tool_input: { command: 'echo x > ' + path.posix.join(tmp, 'plain.txt') }, cwd: repo }, file).decision, 'allow');
   });
 });
 
@@ -351,7 +351,7 @@ describe('glob semantics: ? is a single-character wildcard, everything else is l
     assert.equal(withCfg(c, 'docker compose -f stack1.yml up').rule, 'G-PROD');
   });
   it('secret path globs: ? is one non-slash character', () => {
-    const read = (f) => evaluate({ tool_name: 'Read', tool_input: { file_path: path.join(repo, f) }, cwd: repo }, { projectDir: repo, config: merge({ secrets: { extraFiles: ['key?.txt'] } }) });
+    const read = (f) => evaluate({ tool_name: 'Read', tool_input: { file_path: path.posix.join(repo, f) }, cwd: repo }, { projectDir: repo, config: merge({ secrets: { extraFiles: ['key?.txt'] } }) });
     assert.equal(read('key1.txt').rule, 'G-SECRET');
     assert.equal(read('key.txt').decision, 'allow');
     assert.equal(read('key12.txt').decision, 'allow');
