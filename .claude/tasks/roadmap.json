@@ -748,13 +748,16 @@
         "harness/claude/hooks/tests/config.test.mjs",
         "harness/claude/hooks/tests/guard.test.mjs",
         "harness/claude/hooks/tests/hardening.test.mjs",
-        "harness/claude/hooks/tests/review-regressions.test.mjs"
+        "harness/claude/hooks/tests/review-regressions.test.mjs",
+        "harness/scripts/lib/tasks-core.mjs",
+        "tests/install.test.mjs"
       ],
       "status": "IN_PROGRESS",
       "acceptance": [
         "На Windows gate.mjs run выполняет скрипты npm, pnpm и yarn (раньше ENOENT)",
         "npm test на Windows без падений",
-        "правила guard не ослаблены, поведение на Linux и macOS прежнее"
+        "правила guard не ослаблены, поведение на Linux и macOS прежнее",
+        "CRLF после checkout с core.autocrlf не делает TASKS.md устаревшим"
       ],
       "evidence": [],
       "review": null,
