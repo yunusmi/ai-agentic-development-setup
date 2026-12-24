@@ -9,7 +9,7 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-001 | Журнал событий: запись, чтение, маскирование секретов | backend |  | 🟡 IN_PROGRESS |  |  |
+| D-001 | Журнал событий: запись, чтение, маскирование секретов | backend |  | 🔍 IN_REVIEW | events.test.mjs 12/12, including 8 processes x 200 records |  |
 | D-002 | Guard пишет решения deny и ask и сигналы агентов | backend | D-001 | ⬜ TODO |  |  |
 | D-003 | Gate пишет запуски, блокировки Stop-хука, старт и стоп агентов | backend | D-001, D-050 | ⬜ TODO |  |  |
 | D-004 | tasks.mjs пишет смены статусов и получает команду ping | backend | D-001 | ⬜ TODO |  |  |

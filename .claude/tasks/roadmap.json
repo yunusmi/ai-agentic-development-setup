@@ -60,7 +60,7 @@
         "harness/claude/hooks/lib/event-log.mjs",
         "harness/scripts/tests/events.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "appendEvent(root, event) пишет одну строку JSON одним appendFileSync, не длиннее 4 КБ, и никогда не бросает исключений",
         "Журнал пишется в основной checkout через git common dir, а не в worktree агента",
@@ -70,7 +70,9 @@
         "hooks/lib/event-log.mjs не импортирует ничего из scripts/; тест проверяет, что оба модуля пишут одинаковый формат",
         "Тест: 8 параллельных процессов по 200 записей — ни одной перемешанной строки"
       ],
-      "evidence": [],
+      "evidence": [
+        "events.test.mjs 12/12, including 8 processes x 200 records"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
