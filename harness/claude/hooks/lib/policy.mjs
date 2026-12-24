@@ -972,6 +972,34 @@ function checkHttp(argv) {
   return mutating ? ['ask', 'G-PROD-HTTP', `mutating request to a production host (${CFG.production.hosts.join(', ')}) — only with confirmation from the project owner`] : null;
 }
 
+// ---------------------------------------------------------------- dashboard
+
+// Programs that only show or search text: mentioning the dashboard API in their arguments is not a request to it.
+const DASH_TEXT = (b) => VIEWERS.has(b) || GREPS.has(b) || PRINTERS.has(b) || ['git', 'gh', 'sed', 'select-string', 'get-content'].includes(b.toLowerCase());
+const DASH_WRITE_API = /api\/\S*settings\/\S*apply|x-harness-token/i;
+const DASH_ALLOW_WRITES = /(^|[^\w-])--allow-writes(?![\w-])/i;
+// Quotes, PowerShell backticks, backslashes and curl globs that split a name without changing it.
+const dashPlain = (s) => String(s).replace(/\\/g, '/').replace(/[`'"^{}[\]]/g, '');
+
+/**
+ * G-DASHBOARD: settings are written only by the owner, with the token printed in the owner's terminal.
+ * - a request to the write API or a use of its token: deny for every agent;
+ * - starting the server with --allow-writes: deny for subagents, ask in the main session.
+ */
+function checkDashboard(seg, b, input, dir, state) {
+  const own = [...seg.argv, ...seg.assigns, ...seg.redirects.map((r) => r.target), ...seg.heredocs.map((h) => h.body ?? '')].map(dashPlain).join(' ');
+  // Text printed into a pipe reaches the next command: `echo <url> | xargs curl`.
+  const text = seg.pipedFrom ? `${state.text} ${own}` : own;
+  state.text = text;
+  if (DASH_TEXT(b)) return null;
+  if (DASH_WRITE_API.test(text)) return ['deny', 'G-DASHBOARD', 'the dashboard settings API and its token belong to the project owner — agents do not call it'];
+  // Unknown arguments of the dashboard server may contain the flag.
+  const server = seg.argv.some((w) => /(^|\/)dashboard\/server\.mjs$/i.test(resolveFrom(dir, dashPlain(w))));
+  if (DASH_ALLOW_WRITES.test(text) || (server && seg.argv.slice(1).some((w) => /[$`]/.test(w))))
+    return [input.agent_id ? 'deny' : 'ask', 'G-DASHBOARD', 'the dashboard server with --allow-writes is started by the project owner in their own terminal'];
+  return null;
+}
+
 // ---------------------------------------------------------------- rm
 
 const RM_DENY_REL = new Set(['.git', '.claude', 'docs', 'apps', 'packages', 'src']);
@@ -1116,6 +1144,7 @@ function checkBash(command, input, opts) {
   const shellEnv = { prod: false, pghost: null, git: [] };
   let prevSecret = false;
   let prevWords = [];
+  const dashboard = { text: '' };
 
   for (const seg of parsed.segments) {
     const a = seg.argv;
@@ -1123,6 +1152,8 @@ function checkBash(command, input, opts) {
 
     if (isReviewer && !reviewerAllows(seg))
       results.push(['deny', 'G-REVIEWER', `the reviewer is read-only: "${b || 'redirect'}" is not allowed`]);
+
+    results.push(checkDashboard(seg, b, input, dir, dashboard));
 
     // secrets
     const hits = secretScanWords(seg, b).flatMap((w) => secretPieces(w, dir));
