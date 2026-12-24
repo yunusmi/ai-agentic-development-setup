@@ -752,14 +752,16 @@
         "harness/scripts/lib/tasks-core.mjs",
         "tests/install.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "На Windows gate.mjs run выполняет скрипты npm, pnpm и yarn (раньше ENOENT)",
         "npm test на Windows без падений",
         "правила guard не ослаблены, поведение на Linux и macOS прежнее",
         "CRLF после checkout с core.autocrlf не делает TASKS.md устаревшим"
       ],
-      "evidence": [],
+      "evidence": [
+        "npm test on Windows: 1887 pass, 0 fail; gate GREEN"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,

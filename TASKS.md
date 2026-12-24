@@ -15,7 +15,7 @@
 | D-004 | tasks.mjs пишет смены статусов и получает команду ping | backend | D-001 | ⬜ TODO |  |  |
 | D-005 | Сборка состояния проекта для дашборда (state.mjs) | backend | D-001 | ⬜ TODO |  |  |
 | D-022 | Правило guard G-DASHBOARD | backend |  | 🟡 IN_PROGRESS |  |  |
-| D-050 | Windows: gate запускает npm, pnpm и yarn; существующие тесты guard и gate зелёные | backend |  | 🟡 IN_PROGRESS |  |  |
+| D-050 | Windows: gate запускает npm, pnpm и yarn; существующие тесты guard и gate зелёные | backend |  | 🔍 IN_REVIEW | npm test on Windows: 1887 pass, 0 fail; gate GREEN |  |
 
 ## Phase 2 — Сервер и каркас
 
