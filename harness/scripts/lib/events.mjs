@@ -41,13 +41,14 @@ export const taskOfBranch = (branch) => /^feat\/([A-Za-z][A-Za-z0-9]*-\d+)(?![A-
 const HIDDEN = '***';
 const SECRET_WORD = '(?:key|token|secret|passw(?:or)?d|passwd|pwd|pass|credentials?|authorization|cookie|dsn)';
 // "...", '...', \"...\" (JSON inside a shell string) or a bare shell word (a comma is an ordinary character there)
-const VALUE = '("(?:[^"\\\\]|\\\\.)*"?|\'[^\']*\'?|\\\\{1,3}["\'][^"\'\\\\]*|[^\\s;&|"\')}\\\\]+)';
+// (with its escaped characters: ab\$cd is one word)
+const VALUE = '("(?:[^"\\\\]|\\\\.)*"?|\'[^\']*\'?|\\\\{1,3}["\'](?:\\\\{1,3}[^"\'\\\\]|[^"\'\\\\])*|(?:\\\\[\\s\\S]|[^\\s;&|"\')}\\\\])+)';
 const QUOTE = '\\\\{0,3}["\']?';
 // Every quantifier next to another one is bounded: the guard runs this on arbitrary agent input (no ReDoS).
 const REDACTIONS = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, HIDDEN],
   // Authorization and Cookie: the whole header value, whatever the scheme is
-  [new RegExp(`((?:authorization|cookie)${QUOTE}\\s{0,5}[:=]\\s{0,5}${QUOTE})[^"'\\n\\\\]+`, 'gi'), `$1${HIDDEN}`],
+  [new RegExp(`((?:authorization|cookie)${QUOTE}\\s{0,5}[:=]\\s{0,5}${QUOTE})(?:\\\\{1,3}[^"'\\n\\\\]|[^"'\\n\\\\])+`, 'gi'), `$1${HIDDEN}`],
   [/\b(Bearer|Basic)\s+[^\s"',;]+/gi, `$1 ${HIDDEN}`],
   // user:password@host (up to the last @) and token@host in any URL
   [/([a-z][a-z0-9+.-]{0,20}:\/\/[^\s:/@]{0,200}):[^\s"']{1,1000}@/gi, `$1:${HIDDEN}@`],
@@ -75,12 +76,13 @@ export function redact(text) {
 }
 
 const SECRET_FIELD = new RegExp(SECRET_WORD, 'i');
+const COUNTER = /(?:tokens|passed)$/i; // numbers such as { tokens: 1500, passed: 12 } are not secrets
 const SECRET_FLAG = new RegExp(`^--?[\\w-]*${SECRET_WORD}[\\w-]*$`, 'i');
 const clean = (v, maxStr, maxArr, depth = 0) => {
   if (typeof v === 'string') { const s = redact(v); return s.length > maxStr ? s.slice(0, maxStr - 1) + '…' : s; }
   if (Array.isArray(v)) return depth > 3 ? [] : v.slice(0, maxArr).map((x, i) => (i > 0 && typeof v[i - 1] === 'string' && SECRET_FLAG.test(v[i - 1]) ? HIDDEN : clean(x, maxStr, maxArr, depth + 1)));
   if (v && typeof v === 'object') return depth > 3 ? {} : Object.fromEntries(Object.entries(v).slice(0, 100).filter(([, x]) => x !== undefined)
-    .map(([k, x]) => [k.slice(0, 60), x !== null && typeof x !== 'boolean' && typeof x !== 'object' && SECRET_FIELD.test(k) ? HIDDEN : clean(x, maxStr, maxArr, depth + 1)]));
+    .map(([k, x]) => [k.slice(0, 60), x !== null && typeof x !== 'boolean' && SECRET_FIELD.test(k) && !(typeof x === 'number' && COUNTER.test(k)) ? HIDDEN : clean(x, maxStr, maxArr, depth + 1)]));
   return v;
 };
 
