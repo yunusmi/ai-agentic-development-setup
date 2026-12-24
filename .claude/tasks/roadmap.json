@@ -237,7 +237,8 @@
         "harness/scripts/dashboard/public/styles.css",
         "harness/scripts/dashboard/public/app.js",
         "harness/scripts/dashboard/public/lib/**",
-        "harness/scripts/dashboard/public/fonts/**"
+        "harness/scripts/dashboard/public/fonts/**",
+        "harness/scripts/dashboard/tests/ui-lib.test.mjs"
       ],
       "status": "TODO",
       "acceptance": [
@@ -267,7 +268,8 @@
         "D-007"
       ],
       "owns": [
-        "harness/scripts/dashboard/public/screens/overview.js"
+        "harness/scripts/dashboard/public/screens/overview.js",
+        "harness/scripts/dashboard/tests/screen-overview.test.mjs"
       ],
       "status": "TODO",
       "acceptance": [
@@ -295,7 +297,8 @@
         "D-007"
       ],
       "owns": [
-        "harness/scripts/dashboard/public/screens/tasks.js"
+        "harness/scripts/dashboard/public/screens/tasks.js",
+        "harness/scripts/dashboard/tests/screen-tasks.test.mjs"
       ],
       "status": "TODO",
       "acceptance": [
@@ -323,7 +326,8 @@
         "D-007"
       ],
       "owns": [
-        "harness/scripts/dashboard/public/screens/graph.js"
+        "harness/scripts/dashboard/public/screens/graph.js",
+        "harness/scripts/dashboard/tests/screen-graph.test.mjs"
       ],
       "status": "TODO",
       "acceptance": [
@@ -351,7 +355,8 @@
         "D-007"
       ],
       "owns": [
-        "harness/scripts/dashboard/public/screens/timeline.js"
+        "harness/scripts/dashboard/public/screens/timeline.js",
+        "harness/scripts/dashboard/tests/screen-timeline.test.mjs"
       ],
       "status": "TODO",
       "acceptance": [
@@ -379,7 +384,8 @@
         "D-007"
       ],
       "owns": [
-        "harness/scripts/dashboard/public/screens/files.js"
+        "harness/scripts/dashboard/public/screens/files.js",
+        "harness/scripts/dashboard/tests/screen-files.test.mjs"
       ],
       "status": "TODO",
       "acceptance": [
@@ -407,7 +413,8 @@
         "D-007"
       ],
       "owns": [
-        "harness/scripts/dashboard/public/screens/gate.js"
+        "harness/scripts/dashboard/public/screens/gate.js",
+        "harness/scripts/dashboard/tests/screen-gate.test.mjs"
       ],
       "status": "TODO",
       "acceptance": [
@@ -435,7 +442,8 @@
         "D-007"
       ],
       "owns": [
-        "harness/scripts/dashboard/public/screens/guard.js"
+        "harness/scripts/dashboard/public/screens/guard.js",
+        "harness/scripts/dashboard/tests/screen-guard.test.mjs"
       ],
       "status": "TODO",
       "acceptance": [
@@ -463,7 +471,8 @@
         "D-007"
       ],
       "owns": [
-        "harness/scripts/dashboard/public/screens/usage.js"
+        "harness/scripts/dashboard/public/screens/usage.js",
+        "harness/scripts/dashboard/tests/screen-usage.test.mjs"
       ],
       "status": "TODO",
       "acceptance": [
@@ -492,7 +501,8 @@
       ],
       "owns": [
         "harness/scripts/dashboard/public/screens/notify.js",
-        "harness/scripts/dashboard/public/notify/**"
+        "harness/scripts/dashboard/public/notify/**",
+        "harness/scripts/dashboard/tests/screen-notify.test.mjs"
       ],
       "status": "TODO",
       "acceptance": [
@@ -518,7 +528,8 @@
         "D-007"
       ],
       "owns": [
-        "harness/scripts/dashboard/public/palette/**"
+        "harness/scripts/dashboard/public/palette/**",
+        "harness/scripts/dashboard/tests/screen-palette.test.mjs"
       ],
       "status": "TODO",
       "acceptance": [
@@ -574,7 +585,9 @@
         "D-007"
       ],
       "owns": [
-        "harness/scripts/dashboard/public/screens/settings.js"
+        "harness/scripts/dashboard/public/screens/settings.js",
+        "harness/scripts/dashboard/tests/screen-settings.test.mjs",
+        "harness/scripts/dashboard/public/styles.css"
       ],
       "status": "TODO",
       "acceptance": [
@@ -771,6 +784,34 @@
       "retries": 0,
       "claimedBy": "claude-backend",
       "claimedAt": "2026-12-24T14:49:18.457Z"
+    },
+    {
+      "id": "D-051",
+      "phase": 1,
+      "priority": "P1",
+      "title": "Guard: пути Windows с обратными слэшами и командлеты PowerShell",
+      "agent": "backend",
+      "model": "opus",
+      "deps": [
+        "D-022"
+      ],
+      "owns": [
+        "harness/claude/hooks/lib/policy.mjs",
+        "harness/claude/hooks/lib/shell.mjs",
+        "harness/claude/hooks/tests/powershell.test.mjs"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "PowerShell: Get-Content секрета, запись в .claude/settings.json и в чужой worktree, Remove-Item корня проекта с путями через обратный слэш дают то же решение, что и через прямой",
+        "Bash: то же для путей в двойных кавычках",
+        "существующие тесты guard и adversarial зелёные"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0,
+      "claimedBy": null,
+      "claimedAt": null
     }
   ]
 }
