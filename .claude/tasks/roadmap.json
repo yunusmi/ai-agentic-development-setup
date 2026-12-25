@@ -137,20 +137,32 @@
         "harness/scripts/gate.mjs",
         "harness/scripts/tests/gate-events.test.mjs"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "gate.run: ok, checks (имя, ok, skipped), durationMs, первые 12 символов отпечатка, task",
         "gate.block, когда stop-hook не отпустил агента; agent.start и agent.stop из subagent-start и stop-hook",
         "gate.json и доказательства VERIFIED работают как раньше; существующие тесты gate зелёные"
       ],
       "evidence": [
-        "targeted tests green in the task worktree"
+        "targeted tests green in the task worktree",
+        "gate GREEN at 6ee7a76 (1987 tests, 1985 pass, 2 skipped); reviewer: targeted tests 68/68 pass"
       ],
-      "review": null,
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-25T09:28:22.908Z"
+      "claimedAt": "2026-12-25T09:28:22.908Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "dab4b0ada4f301614b4b646ca6c5eeb20fdf6f24123f954da2d0cb8f90fdecde",
+          "head": "6ee7a767143e859f8e6dbb38e119bde14df9dac5",
+          "at": "2026-12-25T11:14:20.360Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T11:21:13.266Z"
+      }
     },
     {
       "id": "D-004",
@@ -166,20 +178,32 @@
         "harness/scripts/tasks.mjs",
         "harness/scripts/tests/tasks-events.test.mjs"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "task.add, task.claim, task.status пишутся только после успешной мутации под замком",
         "Новая команда: tasks.mjs ping <id> --agent <name> [--runner codex] пишет agent.heartbeat и ничего не меняет в roadmap.json",
         "Существующие тесты tasks зелёные"
       ],
       "evidence": [
-        "targeted tests green in the task worktree"
+        "targeted tests green in the task worktree",
+        "gate GREEN at 6ee7a76 (1987 tests, 1985 pass, 2 skipped); reviewer: targeted tests 41/41 pass"
       ],
-      "review": null,
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-25T09:28:23.356Z"
+      "claimedAt": "2026-12-25T09:28:23.356Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "dab4b0ada4f301614b4b646ca6c5eeb20fdf6f24123f954da2d0cb8f90fdecde",
+          "head": "6ee7a767143e859f8e6dbb38e119bde14df9dac5",
+          "at": "2026-12-25T11:14:20.360Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T11:21:13.699Z"
+      }
     },
     {
       "id": "D-005",
@@ -196,7 +220,7 @@
         "harness/scripts/dashboard/tests/state.test.mjs",
         "harness/scripts/dashboard/tests/fixtures/**"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "buildState(root) возвращает задачи, волны и критический путь через tasks-core.graph, готовые задачи через ready, gate.json, хвост журнала, роли и модели из agents/*.md, worktree из git worktree list",
         "Агент считается молчащим, если задача IN_PROGRESS, а последний сигнал старше 10 минут; сигнал = событие, коммит в ветке или mtime изменённых файлов worktree",
@@ -205,13 +229,25 @@
         "Без журнала состояние собирается, события = пустой список с пометкой eventsMissing"
       ],
       "evidence": [
-        "targeted tests green in the task worktree"
+        "targeted tests green in the task worktree",
+        "gate GREEN at 6ee7a76 (1987 tests, 1985 pass, 2 skipped); reviewer: targeted tests 12/12 pass"
       ],
-      "review": null,
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-25T09:28:23.839Z"
+      "claimedAt": "2026-12-25T09:28:23.839Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "dab4b0ada4f301614b4b646ca6c5eeb20fdf6f24123f954da2d0cb8f90fdecde",
+          "head": "6ee7a767143e859f8e6dbb38e119bde14df9dac5",
+          "at": "2026-12-25T11:14:20.360Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T11:21:14.141Z"
+      }
     },
     {
       "id": "D-006",
