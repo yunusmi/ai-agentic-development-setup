@@ -1045,20 +1045,32 @@
       "owns": [
         "harness/scripts/dashboard/tests/qa/**"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "Скриншоты каждого экрана на 1440, 768 и 390 px, светлая и тёмная схема ОС",
         "Нет ошибок консоли и упавших запросов; axe без серьёзных нарушений",
         "Проверка с prefers-reduced-motion"
       ],
       "evidence": [
-        "run.mjs: no problems at 1440, 768, 390, 360 px in both themes; with and without motion; axe clean"
+        "run.mjs: no problems at 1440, 768, 390, 360 px in both themes; with and without motion; axe clean",
+        "run.mjs on the merged code: no problems at 1440, 768, 390, 360 px, dark and light, reduced motion and motion, axe clean; gate GREEN"
       ],
-      "review": null,
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
       "claimedBy": "qa",
-      "claimedAt": "2026-12-25T12:16:28.177Z"
+      "claimedAt": "2026-12-25T12:16:28.177Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "4b8681bce67473427b1fb453c8b3d596d5e7f8d5f9976e1e5ebe6fd5832ee02f",
+          "head": "a424eb562b31bda3a27f28c985a7b212da017397",
+          "at": "2026-12-25T12:20:07.898Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:20:08.674Z"
+      }
     },
     {
       "id": "D-050",
