@@ -58,5 +58,4 @@ Closed: 3 — `tasks.mjs render --scope all`
 ## Open questions
 
 - **Q-1** Ветка интеграции для дашборда: development или отдельная feat/dashboard?
-- **Q-2** Нужна ли светлая тема в цветах Moment Notes в первой версии?
 - **Q-3** На каком проекте проверять дашборд на настоящих данных: Moment Notes или Chronos?
