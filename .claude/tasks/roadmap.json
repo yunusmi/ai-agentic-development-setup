@@ -263,7 +263,7 @@
         "harness/scripts/dashboard/server.mjs",
         "harness/scripts/dashboard/tests/server.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Слушает только 127.0.0.1, порт 4177 по умолчанию, --port, --open; занятый порт — понятная ошибка",
         "GET /api/state, GET /api/stream (SSE: state, event), GET /api/usage?since= с кэшем 60 с через usage.aggregate",
@@ -276,8 +276,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-25T11:24:40.592Z"
     },
     {
       "id": "D-007",
