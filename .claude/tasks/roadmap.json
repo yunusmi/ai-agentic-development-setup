@@ -524,14 +524,16 @@
         "harness/scripts/dashboard/public/screens/gate.js",
         "harness/scripts/dashboard/tests/screen-gate.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "История запусков с проверками, что падает чаще, блокировки Stop-хука",
         "Без журнала — только последний запуск из gate.json и подсказка",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
