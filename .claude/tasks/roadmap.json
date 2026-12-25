@@ -790,7 +790,7 @@
         "bin/install.mjs",
         "tests/install.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "--with-dashboard копирует harness/scripts/dashboard в scripts/harness/dashboard",
         "--dry-run показывает план; повторный запуск безопасен; тесты установщика зелёные"
@@ -799,8 +799,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "devops",
+      "claimedAt": "2026-12-25T12:14:17.827Z"
     },
     {
       "id": "D-031",
