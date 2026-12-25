@@ -1147,12 +1147,16 @@
       "owns": [
         "harness/claude/hooks/lib/policy.mjs",
         "harness/claude/hooks/lib/shell.mjs",
-        "harness/claude/hooks/tests/powershell.test.mjs"
+        "harness/claude/hooks/tests/powershell.test.mjs",
+        "harness/claude/settings.json",
+        "CHANGELOG.md",
+        "docs/security-model.md"
       ],
       "status": "IN_PROGRESS",
       "acceptance": [
         "PowerShell: Get-Content секрета, запись в .claude/settings.json и в чужой worktree, Remove-Item корня проекта с путями через обратный слэш дают то же решение, что и через прямой",
         "Bash: то же для путей в двойных кавычках",
+        "Вызовы инструмента PowerShell доходят до guard: PowerShell есть в matcher PreToolUse (решение владельца 25.12.2026)",
         "существующие тесты guard и adversarial зелёные"
       ],
       "evidence": [],
