@@ -34,7 +34,8 @@ function globSource(glob, star, one) {
 /** Path glob → RegExp: `**\/` = any directories, `*` = within one segment, `?` = one non-slash character. */
 function pathGlobToRegExp(glob) {
   let re = '';
-  const g = norm(glob);
+  // The anchor below already allows any directories; a second `(?:.*/)?` would backtrack quadratically.
+  const g = norm(glob).replace(/^(?:\*\*\/)+/, '');
   for (let i = 0; i < g.length; i += 1) {
     if (g.startsWith('**/', i)) {
       re += '(?:.*/)?';
@@ -200,8 +201,11 @@ function globToRegExp(glob) {
   return new RegExp(`^${re}$`, 'i');
 }
 
-/** A shell glob that may expand to a secret file: checked against samples and real names in the directory. */
-function isSecretShellGlob(piece, dir) {
+/**
+ * A shell glob that may expand to a secret file: checked against samples and real names in the directory.
+ * `dots` — `*` also matches names that start with a dot (PowerShell).
+ */
+function isSecretShellGlob(piece, dir, dots = false) {
   if (!/[*?[]/.test(piece)) return false;
   const name = norm(piece).slice(norm(piece).lastIndexOf('/') + 1);
   const parent = norm(piece).includes('/') ? norm(piece).slice(0, norm(piece).lastIndexOf('/')) : '.';
@@ -209,7 +213,7 @@ function isSecretShellGlob(piece, dir) {
     try {
       const re = globToRegExp(name.replace(/\[[^\]]*\]/g, '?'));
       const names = fs.readdirSync(resolveFrom(dir || process.cwd(), parent));
-      if (names.some((n) => (!n.startsWith('.') || name.startsWith('.')) && re.test(n) && isSecretPath(n))) return true;
+      if (names.some((n) => (dots || !n.startsWith('.') || name.startsWith('.')) && re.test(n) && isSecretPath(n))) return true;
     } catch {
       /* no such directory: fall back to the samples */
     }
@@ -218,16 +222,18 @@ function isSecretShellGlob(piece, dir) {
   if (/\[[^\]]+\]/.test(name)) return /env|pem|key/i.test(name);
   if (!/[*?]/.test(name)) return false;
   const re = globToRegExp(name);
-  return SECRET_SAMPLES.some((x) => (!x.startsWith('.') || name.startsWith('.')) && re.test(x));
+  return SECRET_SAMPLES.some((x) => (dots || !x.startsWith('.') || name.startsWith('.')) && re.test(x));
 }
 
 /** Secret "pieces" inside a word: `--env-file=.env`, `readFileSync('.env')`, `.e*`, `config/*`. */
-function secretPieces(word, dir) {
+function secretPieces(word, dir, dots = false) {
   const w = String(word);
+  // The split below cuts off the drive letter, so an absolute Windows glob is checked as a whole.
+  if (/^[A-Za-z]:[\\/]/.test(w) && isSecretShellGlob(w, dir, dots)) return [norm(w)];
   const pieces = w.split(/[\s'"`(),;=:<>|&{}+]+/).filter(Boolean);
   return pieces.filter((x) => {
     // A shell glob is a whole argument word (`cat .e*`), not a code substring (`re.sub('.*', ...)` in a heredoc/-c).
-    if (x === w.trim() && isSecretShellGlob(x, dir)) return true;
+    if (x === w.trim() && isSecretShellGlob(x, dir, dots)) return true;
     if (!isSecretPath(x)) return false;
     // An extension-only match (`.key`, `.pem`) counts for a whole argument, a path or an existing file,
     // not for `o.key` inside code.
@@ -1038,6 +1044,7 @@ function checkRm(argv, dir, projectDir) {
     const raw = norm(t).replace(/\/\*$/, '').replace(/\/+$/, '') || '/';
     if (['/', '~', '$HOME', '${HOME}', '.', '..', '*', './*', '/*', '~/*'].includes(raw))
       return [['deny', 'G-RM', `rm -r "${t}" — catastrophic deletion`]];
+    if (/^[A-Za-z]:$/.test(raw)) return [['deny', 'G-RM', `rm -r "${t}" — catastrophic deletion`]];
     const abs = resolveFrom(dir, raw);
     if (samePath(abs, home) || samePath(abs, '/') || isInside(root, abs))
       return [['deny', 'G-RM', `rm -r "${t}" deletes the project root/home`]];
@@ -1064,7 +1071,7 @@ const REVIEWER_CHECKS = /^(lint|typecheck|test|test:unit|test:harness|test:e2e|f
 
 function reviewerAllows(seg) {
   const a = seg.argv;
-  if (seg.wrappers.some((w) => ['bash', 'sh', 'zsh', 'dash', 'ksh', 'fish', 'eval', 'env', 'sudo', 'doas', 'xargs', 'exec', 'nohup'].includes(w)))
+  if (seg.wrappers.some((w) => ['bash', 'sh', 'zsh', 'dash', 'ksh', 'fish', 'eval', 'env', 'sudo', 'doas', 'xargs', 'exec', 'nohup', 'powershell', 'pwsh', 'cmd'].includes(w)))
     return false;
   // Assignments: only harmless ones (PATH for the right node version, colors, CI).
   if (seg.assigns.some((x) => !/^(PATH|CI|FORCE_COLOR|NO_COLOR|TZ|LANG|LC_ALL)=/.test(x))) return false;
@@ -1143,10 +1150,10 @@ function pick(results) {
 const REMOTE_SHELL = new Set(['ssh', 'scp', 'sftp', 'sshpass', 'mosh', 'autossh']);
 const DB_WORDS = /(^|:)(db:migrate|db:seed|migrate|seed)|sequelize|^psql$|^pg_dump/;
 
-function checkBash(command, input, opts) {
+function checkCommand(command, input, opts, dialect) {
   const results = [];
-  const parsed = analyze(command);
-  if (parsed.tooDeep) results.push(['deny', 'G-FAIL', 'command nesting is too deep — cannot be parsed']);
+  const parsed = analyze(command, 0, dialect);
+  if (parsed.tooDeep) results.push(['deny', 'G-FAIL', 'the command cannot be parsed (nesting too deep, an unclosed quote or bracket, a backtick inside a name)']);
   const projectDir = norm(opts.projectDir || process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
   let dir = norm(input.cwd || projectDir);
   const isReviewer = isReviewerAgent(input);
@@ -1165,7 +1172,7 @@ function checkBash(command, input, opts) {
     results.push(checkDashboard(seg, b, input, dir, dashboard));
 
     // secrets
-    const hits = secretScanWords(seg, b).flatMap((w) => secretPieces(w, dir));
+    const hits = secretScanWords(seg, b).flatMap((w) => secretPieces(w, dir, seg.ps));
     if (INTERPRETERS.has(b)) hits.push(...seg.heredocs.flatMap((h) => secretPieces(h.body ?? '', dir)));
     const dump = secretDump(seg, b);
     if (dump) results.push(dump);
@@ -1287,7 +1294,7 @@ export function evaluate(input, opts = {}) {
   if (tool === 'Bash' || tool === 'PowerShell' || (tool === 'Monitor' && ti.command !== undefined)) {
     if (typeof ti.command !== 'string')
       return { decision: 'deny', rule: 'G-FAIL', reason: 'guard: the command has no text — call blocked' };
-    results.push(...checkBash(ti.command, input, opts));
+    results.push(...checkCommand(ti.command, input, opts, tool === 'PowerShell' ? 'ps' : 'bash'));
   }
 
   const filePath = ti.file_path ?? ti.notebook_path ?? null;
