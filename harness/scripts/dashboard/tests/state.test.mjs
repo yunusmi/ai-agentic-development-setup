@@ -37,8 +37,11 @@ test('the demo project: tasks, waves, critical path, ready, phases, gate, roles 
 
 test('building the state writes nothing', () => {
   const { dir } = demo();
-  const files = ['.claude/tasks/roadmap.json', '.claude/state/events.jsonl', '.claude/state/gate.json'].map((f) => join(dir, f));
-  const snap = () => files.map((f) => [statSync(f).mtimeMs, readFileSync(f, 'utf8')]);
+  const files = ['.claude/tasks/roadmap.json', '.claude/state/events.jsonl', '.claude/state/gate.json', '.git/index', '.git/worktrees/wt-T-021/index'].map((f) => join(dir, f));
+  const snap = () => files.map((f) => [statSync(f).mtimeMs, readFileSync(f, 'latin1')]);
+  // A touched file makes a plain git status rewrite the index.
+  const touched = join(dir, '..', 'wt-T-021', 'apps/api/src/cart/cart.ts');
+  utimesSync(touched, new Date(NOW), new Date(NOW));
   const before = snap();
   buildState(dir, { now: NOW });
   assert.deepEqual(snap(), before);
@@ -71,6 +74,33 @@ test('silence: exactly 10 minutes is not silent; an edited file or a commit in t
   assert.equal(silent(NOW), false);
 });
 
+test('signals: a branch without a worktree, a late file among many, the task branch in the main checkout', () => {
+  const git = (cwd, ...a) => assert.equal(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...a], { cwd, env: { ...process.env, GIT_COMMITTER_DATE: new Date(NOW - 60000).toISOString() } }).status, 0, a.join(' '));
+  const silent = (dir) => byId(buildState(dir, { now: NOW }), 'T-022').silent;
+  {
+    const { dir } = demo(), wt = join(dir, '..', 'wt-T-022');
+    git(wt, 'commit', '-q', '--allow-empty', '-m', 'x');
+    git(dir, 'worktree', 'remove', '--force', wt);
+    assert.equal(silent(dir), false);
+  }
+  const old = new Date(NOW - 3600000), fresh = new Date(NOW - 60000);
+  {
+    const { dir } = demo(), wt = join(dir, '..', 'wt-T-022');
+    for (let i = 0; i < 600; i++) { const f = join(wt, `f${String(i).padStart(3, '0')}`); writeFileSync(f, ''); utimesSync(f, old, old); }
+    assert.equal(silent(dir), true);
+    utimesSync(join(wt, 'f599'), fresh, fresh);
+    assert.equal(silent(dir), false);
+  }
+  {
+    const { dir } = demo(), wt = join(dir, '..', 'wt-T-022'), f = join(dir, 'new.ts');
+    git(dir, 'worktree', 'remove', '--force', wt);
+    git(dir, 'switch', '-q', 'feat/T-022-frames');
+    assert.equal(silent(dir), true);
+    writeFileSync(f, ''); utimesSync(f, fresh, fresh);
+    assert.equal(silent(dir), false);
+  }
+});
+
 test('a helper agent without a claimed task is visible until it stops', () => {
   const { dir } = demo();
   const journal = join(dir, '.claude/state/events.jsonl');
@@ -97,7 +127,7 @@ test('broken inputs: no roadmap, invalid JSON, wrong types, a cycle, an invalid 
   const st = (text) => { writeFileSync(road, text); return buildState(dir, { now: NOW }); };
   assert.match(st('{').roadmapError, /invalid JSON/);
   assert.match(st('{"tasks":[1]}').roadmapError, /tasks must be/);
-  const odd = st(JSON.stringify({ tasks: [{ id: 'T-1', status: 'IN_PROGRESS', deps: 'T-2', owns: null, evidence: [1, 'ok'] }] }));
+  const odd = st(JSON.stringify({ tasks: [{ id: 'T-1', status: 'IN_PROGRESS', deps: 'T-2', owns: null, title: { toString: 1 }, evidence: [1, 'ok'] }] }));
   assert.deepEqual([odd.tasks[0].deps, odd.tasks[0].owns, odd.tasks[0].evidence, odd.tasks[0].silent], [[], [], ['ok'], true]);
   const cyc = st(JSON.stringify({ tasks: [T('T-1', ['a'], 'TODO', { deps: ['T-2'] }), T('T-2', ['b'], 'TODO', { deps: ['T-1'] })] }));
   assert.ok(cyc.cycle.length);

@@ -10,10 +10,12 @@ import { gitInfo, journalExists, readTail, taskOfBranch } from '../lib/events.mj
 export const SILENT_MS = 10 * 60 * 1000;
 const MAX_EVENTS = 1500; // without heartbeats: they are only used as signals
 const MAX_ROWS = 600;
+const MAX_CHANGED = 20000;
 const TAIL_BYTES = 4 * 1024 * 1024;
 
+// GIT_OPTIONAL_LOCKS=0: git status must not refresh the index of an agent, its own git commands would fail on the lock.
 const git = (cwd, args) => {
-  const r = spawnSync('git', ['-c', 'core.quotePath=false', ...args], { cwd, encoding: 'utf8', timeout: 10000, maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+  const r = spawnSync('git', ['-c', 'core.quotePath=false', ...args], { cwd, encoding: 'utf8', timeout: 10000, maxBuffer: 64 * 1024 * 1024, windowsHide: true, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' } });
   return r.status === 0 ? r.stdout : '';
 };
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } };
@@ -32,7 +34,7 @@ function readRoadmap(root) {
   try { data = JSON.parse(text); } catch (e) { return { data: empty, error: `invalid JSON: ${e.message}` }; }
   if (!data || !Array.isArray(data.tasks) || data.tasks.some((t) => !t || typeof t.id !== 'string')) return { data: empty, error: 'tasks must be an array of objects with an id' };
   // The views rely on arrays: a hand-edited field of a wrong type must not take the dashboard down.
-  const tasks = data.tasks.map((t) => ({ ...t, title: String(t.title ?? t.id), deps: strings(t.deps), owns: strings(t.owns), acceptance: strings(t.acceptance), evidence: strings(t.evidence), blockers: strings(t.blockers) }));
+  const tasks = data.tasks.map((t) => ({ ...t, title: typeof t.title === 'string' ? t.title : t.id, deps: strings(t.deps), owns: strings(t.owns), acceptance: strings(t.acceptance), evidence: strings(t.evidence), blockers: strings(t.blockers) }));
   return { data: { ...data, tasks }, error: null };
 }
 
@@ -71,7 +73,7 @@ function branchCommits(root) {
 /** The newest mtime of files changed in a worktree, or null. */
 function lastEdit(dir) {
   let last = null;
-  for (const e of git(dir, ['status', '--porcelain', '-z', '--no-renames', '-uall']).split('\0').slice(0, 500)) {
+  for (const e of git(dir, ['status', '--porcelain', '-z', '--no-renames', '-uall']).split('\0').slice(0, MAX_CHANGED)) {
     if (e.length < 4) continue;
     try { last = Math.max(last ?? 0, statSync(join(dir, e.slice(3))).mtimeMs); } catch { /* deleted */ }
   }
@@ -200,7 +202,9 @@ export function buildState(root, { now = Date.now() } = {}) {
       gate: gateOf.get(t.id) ?? null, branch: branchTree?.branch ?? null, lastSignalAt: null, silent: false,
     };
     if (t.status === 'IN_PROGRESS') {
-      const signals = [ms(t.claimedAt), lastEvent.get(t.id), branchTree && commits.get(branchTree.branch), branchTree && !branchTree.main && lastEdit(branchTree.path)].filter((x) => typeof x === 'number');
+      // The branch counts without a worktree too; a checkout on the branch of the task is its workplace, also the main one.
+      const pushed = [...commits].filter(([b]) => taskOfBranch(b) === t.id).map(([, at]) => at);
+      const signals = [ms(t.claimedAt), lastEvent.get(t.id), ...pushed, branchTree && lastEdit(branchTree.path)].filter((x) => typeof x === 'number');
       const last = signals.length ? Math.min(now, Math.max(...signals)) : null;
       out.lastSignalAt = iso(last);
       out.silent = last === null || now - last > SILENT_MS;
