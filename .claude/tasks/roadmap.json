@@ -369,7 +369,7 @@
         "harness/scripts/dashboard/public/screens/overview.js",
         "harness/scripts/dashboard/tests/screen-overview.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "5 ключевых цифр, прогресс по фазам, «Требует тебя», агенты с пульсом, что осталось, лента событий",
         "Анимации как в макете, тост об отказе guard и блокере",
@@ -380,8 +380,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:13:50.849Z"
     },
     {
       "id": "D-011",

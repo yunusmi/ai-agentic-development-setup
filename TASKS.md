@@ -15,7 +15,7 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-010 | Экран «Обзор» | frontend | D-006, D-007 | ⬜ TODO |  |  |
+| D-010 | Экран «Обзор» | frontend | D-006, D-007 | 🟡 IN_PROGRESS |  |  |
 | D-011 | Экран «Задачи» | frontend | D-006, D-007 | ⬜ TODO |  |  |
 | D-012 | Экран «Граф» | frontend | D-006, D-007 | ⬜ TODO |  |  |
 | D-013 | Экран «Таймлайн» с повтором волны | frontend | D-006, D-007 | ⬜ TODO |  |  |
