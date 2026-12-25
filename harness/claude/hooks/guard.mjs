@@ -25,15 +25,29 @@ try {
 let input;
 const HEARTBEAT_MS = 30000;
 
-/** What the agent tried to do, without file contents: the first line of a command (heredoc bodies are cut), a path or a pattern. */
-function summaryOf(call) {
+const SECRET_PATH = /(?:[\w.~:-]{0,80}[\\/]){0,12}(?:\.env[\w.-]{0,40}|[\w.-]{1,80}\.(?:pem|key|p12|pfx|jks|keystore|tfvars)|id_(?:rsa|dsa|ecdsa|ed25519)|credentials(?:\.\w{1,10})?|\.netrc|\.npmrc|\.pgpass)(?![\w-])/g;
+
+/**
+ * What the agent tried to do, without file contents: the first line of a command (heredoc bodies are cut) or a path.
+ * Text that a command writes (echo, printf, here-strings) is hidden. A command that touches a secret file may carry its
+ * content anywhere, so only the program and the names of secret files are kept. A Grep pattern may be the secret itself.
+ */
+function summaryOf(call, rule) {
   const ti = call?.tool_input && typeof call.tool_input === 'object' ? call.tool_input : {};
   if (typeof ti.command === 'string') {
     const text = ti.command.trim();
-    const line = text.split(/\r?\n/, 1)[0];
+    const line = text
+      .split(/\r?\n/, 1)[0]
+      .slice(0, 4000)
+      .replace(/<<<.*/, '<<< ***')
+      .replace(/(^|[\s;&|(])(echo|printf|Write-Output|Write-Host)\s[^|;&>]*/gi, '$1$2 *** ');
+    if (rule === 'G-SECRET') {
+      const program = line.split(/\s+/).find((w) => !/^\w+=/.test(w)) ?? '';
+      return [/^[\w./\\-]{1,60}$/.test(program) ? program : '***', ...new Set(line.match(SECRET_PATH) ?? [])].join(' ');
+    }
     return line.length < text.length ? `${line} …` : line;
   }
-  return [ti.file_path ?? ti.notebook_path, ti.pattern, ti.glob, ti.path].filter((x) => typeof x === 'string').join(' ');
+  return [ti.file_path ?? ti.notebook_path, call?.tool_name === 'Glob' ? ti.pattern : null, ti.glob, ti.path].filter((x) => typeof x === 'string').join(' ');
 }
 
 function who() {
@@ -52,7 +66,7 @@ function who() {
 function record(decision, rule) {
   try {
     const { root, fields } = who();
-    journal.appendEvent(root, { type: 'guard.decision', decision, rule, tool: input?.tool_name, summary: summaryOf(input), ...fields });
+    journal.appendEvent(root, { type: 'guard.decision', decision, rule, tool: input?.tool_name, summary: summaryOf(input, rule), ...fields });
   } catch {
     /* best effort */
   }
