@@ -106,7 +106,7 @@
         "harness/claude/hooks/guard.mjs",
         "harness/claude/hooks/tests/guard-events.test.mjs"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "Событие guard.decision только для deny и ask: rule, tool, summary после redact, agentType, task из ветки feat/T-NNN-*",
         "agent.heartbeat не чаще раза в 30 секунд на agent_id",
@@ -114,13 +114,25 @@
         "Все существующие тесты guard и adversarial зелёные"
       ],
       "evidence": [
-        "targeted tests green in the task worktree"
+        "targeted tests green in the task worktree",
+        "gate GREEN; reviewer: 25 leak cases clean, 43 commands with unchanged decisions, 1822 hook tests pass, summary cost 5-12 ms"
       ],
-      "review": null,
+      "review": "independent review: APPROVE (3f6bba5)",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-25T09:28:22.430Z"
+      "claimedAt": "2026-12-25T09:28:22.430Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "e338a3947b17d48dc49c2f273e5086d8288878ff6dc6baa54d3ad4bb7b4175d6",
+          "head": "8c150437a557a0002b34f96cf3db23fde14d59d4",
+          "at": "2026-12-25T11:28:44.594Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE (3f6bba5)",
+        "skipped": [],
+        "at": "2026-12-25T11:28:45.353Z"
+      }
     },
     {
       "id": "D-003",

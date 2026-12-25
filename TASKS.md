@@ -9,7 +9,6 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-002 | Guard пишет решения deny и ask и сигналы агентов | backend | D-001 | 🔍 IN_REVIEW | targeted tests green in the task worktree |  |
 | D-051 | Guard: пути Windows с обратными слэшами и командлеты PowerShell | backend | D-022 | 🟡 IN_PROGRESS |  |  |
 
 ## Phase 2 — Сервер и каркас
@@ -50,7 +49,7 @@
 | D-032 | CI: тесты дашборда и Windows | implementer | D-006, D-050 | ⬜ TODO |  |  |
 | D-040 | Живая проверка всех экранов | qa | D-010, D-011, D-012, D-013, D-014, D-015, D-016, D-017, D-018, D-019, D-021 | ⬜ TODO |  |  |
 
-Closed: 6 — `tasks.mjs render --scope all`
+Closed: 7 — `tasks.mjs render --scope all`
 
 ## Open questions
 
