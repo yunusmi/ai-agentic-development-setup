@@ -297,7 +297,7 @@
         "harness/scripts/dashboard/public/fonts/**",
         "harness/scripts/dashboard/tests/ui-lib.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Hash-роутинг #/overview и так далее, экран = модуль screens/<name>.js с render(state, root)",
         "Цвета, отступы и шрифты из макета Claude Design; Inter и JetBrains Mono локально (OFL)",
@@ -311,8 +311,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T11:24:41.050Z"
     },
     {
       "id": "D-010",
