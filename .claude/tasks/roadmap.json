@@ -162,7 +162,7 @@
         "harness/scripts/tasks.mjs",
         "harness/scripts/tests/tasks-events.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "task.add, task.claim, task.status пишутся только после успешной мутации под замком",
         "Новая команда: tasks.mjs ping <id> --agent <name> [--runner codex] пишет agent.heartbeat и ничего не меняет в roadmap.json",
@@ -172,8 +172,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-25T09:28:23.356Z"
     },
     {
       "id": "D-005",

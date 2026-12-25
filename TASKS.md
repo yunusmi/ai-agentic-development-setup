@@ -11,7 +11,7 @@
 |---|---|---|---|---|---|---|
 | D-002 | Guard пишет решения deny и ask и сигналы агентов | backend | D-001 | 🟡 IN_PROGRESS |  |  |
 | D-003 | Gate пишет запуски, блокировки Stop-хука, старт и стоп агентов | backend | D-001, D-050 | 🟡 IN_PROGRESS |  |  |
-| D-004 | tasks.mjs пишет смены статусов и получает команду ping | backend | D-001 | ⬜ TODO |  |  |
+| D-004 | tasks.mjs пишет смены статусов и получает команду ping | backend | D-001 | 🟡 IN_PROGRESS |  |  |
 | D-005 | Сборка состояния проекта для дашборда (state.mjs) | backend | D-001 | ⬜ TODO |  |  |
 | D-051 | Guard: пути Windows с обратными слэшами и командлеты PowerShell | backend | D-022 | ⬜ TODO |  |  |
 
