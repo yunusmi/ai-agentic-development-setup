@@ -968,7 +968,7 @@
         "docs/dashboard-overview.png",
         "docs/limitations.md"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "docs/dashboard.md: запуск, экраны, журнал событий, запись настроек, ограничения",
         "README (EN и RU): раздел и скриншот",
@@ -978,8 +978,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "docs",
+      "claimedAt": "2026-12-25T12:22:05.991Z"
     },
     {
       "id": "D-032",
