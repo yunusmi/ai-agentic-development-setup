@@ -790,12 +790,14 @@
         "bin/install.mjs",
         "tests/install.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "--with-dashboard копирует harness/scripts/dashboard в scripts/harness/dashboard",
         "--dry-run показывает план; повторный запуск безопасен; тесты установщика зелёные"
       ],
-      "evidence": [],
+      "evidence": [
+        "install tests pass on Node 18 and current"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,

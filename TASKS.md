@@ -36,7 +36,7 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-030 | Установка флагом --with-dashboard | backend | D-006, D-007 | 🟡 IN_PROGRESS |  |  |
+| D-030 | Установка флагом --with-dashboard | backend | D-006, D-007 | 🔍 IN_REVIEW | install tests pass on Node 18 and current |  |
 | D-031 | Документация дашборда | implementer | D-020, D-022 | ⬜ TODO |  |  |
 | D-040 | Живая проверка всех экранов | qa | D-010, D-011, D-012, D-013, D-014, D-015, D-016, D-017, D-018, D-019, D-021 | ⬜ TODO |  |  |
 
