@@ -1073,6 +1073,7 @@ function reviewerAllows(seg) {
   const a = seg.argv;
   if (seg.wrappers.some((w) => ['bash', 'sh', 'zsh', 'dash', 'ksh', 'fish', 'eval', 'env', 'sudo', 'doas', 'xargs', 'exec', 'nohup', 'powershell', 'pwsh', 'cmd'].includes(w)))
     return false;
+  if (seg.evalUsed) return false;
   // Assignments: only harmless ones (PATH for the right node version, colors, CI).
   if (seg.assigns.some((x) => !/^(PATH|CI|FORCE_COLOR|NO_COLOR|TZ|LANG|LC_ALL)=/.test(x))) return false;
   // Flags that write files or run external commands.
@@ -1153,7 +1154,7 @@ const DB_WORDS = /(^|:)(db:migrate|db:seed|migrate|seed)|sequelize|^psql$|^pg_du
 function checkCommand(command, input, opts, dialect) {
   const results = [];
   const parsed = analyze(command, 0, dialect);
-  if (parsed.tooDeep) results.push(['deny', 'G-FAIL', 'the command cannot be parsed (nesting too deep, an unclosed quote or bracket, a backtick inside a name)']);
+  if (parsed.tooDeep) results.push(['deny', 'G-FAIL', 'the command cannot be parsed (nesting too deep, an unclosed quote or bracket, a backtick inside a name, too many combinations of arguments)']);
   const projectDir = norm(opts.projectDir || process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
   let dir = norm(input.cwd || projectDir);
   const isReviewer = isReviewerAgent(input);

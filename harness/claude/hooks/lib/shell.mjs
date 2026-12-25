@@ -541,6 +541,9 @@ function guardExceeded(a) {
 
 const POWERSHELLS = new Set(['powershell', 'pwsh']);
 const PS_MAX_DEPTH = 24;
+// Words generated from products (paths x -Include, `$_` x items): more is a denial, so the guard never runs out of time.
+const PS_MAX_GENERATED = 5000;
+const PS_MAX_CHAIN = 300; // calls in one `a.b().c()` chain
 const SQ = new Set(["'", '\u2018', '\u2019', '\u201a', '\u201b']);
 const DQ = new Set(['"', '\u201c', '\u201d', '\u201e']);
 const PS_SPACE = new Set([' ', '\t', '\r', '\u00a0']);
@@ -618,6 +621,21 @@ function psVars(text) {
     .replace(/^\$PWD(?=[\\/])/, '.');
 }
 
+/** Counts generated words; false (and a denial) when there are too many. */
+function psSpend(flags, n) {
+  flags.spent = (flags.spent ?? 0) + n;
+  if (flags.spent > PS_MAX_GENERATED) flags.broken = true;
+  return !flags.broken;
+}
+
+/** The file behind `${C:path}` (a variable of a file drive), null for a usual variable. */
+function psDriveVar(word) {
+  const m = /^\$\{([\w.]{1,60}):([^}]*)\}$/.exec(word);
+  if (!m || /^(env|global|local|script|private|using|variable|function|alias|workflow)$/i.test(m[1])) return null;
+  const rest = m[2].replace(/`(.)/g, '$1');
+  return m[1].length === 1 && /^[\\/]/.test(rest) ? `${m[1]}:${rest}` : rest;
+}
+
 const PS_ESCAPES = { 0: '\0', a: '\x07', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v' };
 
 /**
@@ -629,6 +647,8 @@ function lexPs(s, ctx) {
   let cur = null;
   let count = 0; // words in the current statement
   let first = null;
+  let lead = null; // the first word after keywords
+  let called = false; // the statement starts with `&`
   let comma = false;
   let i = 0;
   const { flags } = ctx;
@@ -655,12 +675,14 @@ function lexPs(s, ctx) {
     if (!cur.literal) cur.parts[end] = psVars(cur.parts[end]);
     if (!cur.quoted) cur.parts[0] = cur.parts[0].replace(/^[\u2013\u2014\u2015]/, '-');
     if (!cur.literal && ctx.item && cur.parts.length === 1 && /^\$(_|PSItem)(\.(FullName|Path|PSPath|ProviderPath|Name))?$/i.test(cur.parts[0])) {
-      cur.parts = ctx.item.slice();
+      if (psSpend(flags, ctx.item.length)) cur.parts = ctx.item.slice();
       cur.item = true;
+      cur.filtered = ctx.filtered;
     }
     tokens.push(cur);
     count += 1;
     if (count === 1) first = cur;
+    if (!lead && (cur.quoted || cur.group || !PS_KEYWORDS.has(cur.parts[0].toLowerCase()))) lead = cur;
     cur = null;
   };
   const op = (value) => {
@@ -668,6 +690,8 @@ function lexPs(s, ctx) {
     tokens.push({ type: 'op', value });
     count = 0;
     first = null;
+    lead = null;
+    called = false;
     comma = false;
   };
   const fail = () => {
@@ -675,13 +699,16 @@ function lexPs(s, ctx) {
     i = s.length;
   };
   /** `(...)` / `$(...)`: analyzed separately; a literal path inside (`Join-Path a b`) becomes a part of the word. */
-  const group = (from, array = false) => {
+  const group = (from, array = false, call = null) => {
     const end = psMatch(s, from);
     if (end < 0) return fail();
     const raw = s.slice(from, end);
-    const sub = parsePs(raw, { ...ctx, depth: ctx.depth + 1 });
-    cur.segs.push(...sub.segs);
-    if (sub.lit && (sub.lit.length === 1 || (array && cur.parts.length === 1 && cur.parts[0] === ''))) {
+    const sub = parsePs(raw, { ...ctx, depth: ctx.depth + 1, ...(call?.item ? { item: call.item } : {}) });
+    for (const x of sub.segs) cur.segs.push(x);
+    if (call) {
+      add(`(${raw})`);
+      cur.up = null;
+    } else if (sub.lit && (sub.lit.length === 1 || (array && cur.parts.length === 1 && cur.parts[0] === ''))) {
       add(sub.lit[0]);
       cur.parts.push(...sub.lit.slice(1));
       if (sub.up && !cur.up) cur.up = sub.up;
@@ -692,6 +719,16 @@ function lexPs(s, ctx) {
     cur.literal = false;
     i = end + 1;
     return sub;
+  };
+  /** `${name}`: the index after it, -1 when it is not closed. `${C:path}` reads a file. */
+  const braced = (from) => {
+    const end = s.indexOf('}', from);
+    if (end < 0) return -1;
+    const word = s.slice(from, end + 1);
+    const file = psDriveVar(word);
+    if (file !== null) cur.segs.push(rawSegment({ argv: ['cat', file] }, false));
+    add(word);
+    return end + 1;
   };
   /** Expands `$(...)` and backticks in the text of a double-quoted string. */
   const expandable = (from, stop) => {
@@ -716,6 +753,11 @@ function lexPs(s, ctx) {
       } else if (s[i] === '$' && s[i + 1] === '(') {
         save();
         group(i + 2);
+      } else if (s[i] === '$' && s[i + 1] === '{') {
+        save();
+        const next = braced(i);
+        if (next < 0) return fail();
+        i = next;
       } else {
         if (DQ.has(s[i])) i += 1; // a doubled quote
         buf += s[i] ?? '';
@@ -768,6 +810,13 @@ function lexPs(s, ctx) {
             if (flags.broken) break;
             at = i;
             k = i - 1;
+          } else if (s[k] === '$' && s[k + 1] === '{') {
+            const next = s.indexOf('}', k);
+            if (next > 0 && next < end) {
+              add(s.slice(at, k));
+              at = braced(k);
+              k = at - 1;
+            }
           }
         }
       } else add(here.body);
@@ -851,24 +900,38 @@ function lexPs(s, ctx) {
       continue;
     }
     if (c === '$' && s[i + 1] === '{') {
-      const end = s.indexOf('}', i);
-      if (end < 0) {
+      open();
+      const next = braced(i);
+      if (next < 0) {
         fail();
         break;
       }
-      open();
-      add(s.slice(i, end + 1));
       cur.literal = false;
-      i = end + 1;
+      i = next;
       continue;
     }
     if (c === '(') {
       // `[IO.File]::ReadAllText(...)`, `$x.Delete(...)`: a method call; otherwise a separate argument.
-      const method = cur && /(::|\.)\w+$/.test(cur.parts[cur.parts.length - 1].slice(-80)) && (cur.quoted || cur.segs.length || /^[$[]/.test(cur.parts[0]) || cur.up);
-      if (method) {
+      const object = cur && (cur.quoted || cur.group || cur.segs.length || /^[$[]/.test(cur.parts[0]) || cur.up);
+      const tail = object ? cur.parts[cur.parts.length - 1].slice(-80) : '';
+      if (cur && (cur.computed || /(::|\.)\$?\w+$/.test(tail))) {
         const name = cur.parts[cur.parts.length - 1];
+        const item = ctx.item && /^\$(_|PSItem)\./i.test(cur.parts[0]);
+        // The files the method belongs to: `$_` in a pipeline, or the value of `(Get-Item x)`.
+        // A method of its name (`$_.FullName.Replace(...)`) only works with text.
+        const isText = /\.(FullName|Name|BaseName|Extension|DirectoryName|Path)\.\w+$/i.test(tail);
+        const files = isText ? [] : item ? ctx.item : cur.up && !cur.up.text ? cur.up.paths : [];
+        // The name grows with every call of a chain, so its length is limited.
+        if (cur.calls.length >= PS_MAX_CHAIN) fail();
+        if (!psSpend(flags, item ? files.length : 0)) break;
+        const computed = Boolean(cur.computed) || /\$\w+$/.test(tail);
+        cur.computed = false;
+        const sub = group(i + 1, false, { item: files.length && /\.(foreach|where)$/i.test(tail) ? files : null });
+        if (sub) cur.calls.push({ name, args: sub.args, files: cur.calls.length && !item ? [] : files, keep: item, filtered: item && ctx.filtered, computed });
+      } else if (/(::|\.)$/.test(tail)) {
+        // `$x.("Load")(...)`: the name of the method is an expression.
         const sub = group(i + 1, false);
-        if (sub) cur.calls.push({ name, args: sub.lit ?? [] });
+        cur.computed = !(sub?.lit?.length === 1 && !sub.lit[0].includes('$'));
       } else {
         flush();
         open();
@@ -912,8 +975,10 @@ function lexPs(s, ctx) {
         continue;
       }
       flush();
-      if (count === 0) tokens.push({ type: 'call' });
-      else op(';');
+      if (count === 0) {
+        tokens.push({ type: 'call' });
+        called = true;
+      } else op(';');
       i += 1;
       continue;
     }
@@ -938,15 +1003,17 @@ function lexPs(s, ctx) {
       continue;
     }
     if (c === '=') {
-      const operator = cur && !cur.quoted && count === 1 && /^[-+*/%?]{1,2}$/.test(cur.parts[0]);
-      const target = operator || !cur ? (count === 1 ? first : null) : count === 0 ? cur : null;
-      if (target && !target.quoted && /^[$[]/.test(target.parts[0])) {
+      const operator = cur && !cur.quoted && count > 0 && /^[-+*/%?]{1,2}$/.test(cur.parts[0]);
+      // In a statement that starts with a variable, a type or a group, `=` is always an assignment: `[string] $x = ...`.
+      const target = lead ?? (operator ? null : cur);
+      if (target && !target.quoted && (target.group || /^[$[]/.test(target.parts[0])) && !called) {
         if (operator) cur = null;
         else if (cur) cur.parts[cur.parts.length - 1] = cur.parts[cur.parts.length - 1].replace(/[-+*/%?]{1,2}$/, '');
         flush();
         tokens.push({ type: 'assign' });
         count = 0;
         first = null;
+        lead = null;
         i += 1;
         continue;
       }
@@ -1064,7 +1131,7 @@ const PS_SPEC = {
   'copy-item': { v: [...PS_FS, 'destination', 'tosession', 'fromsession'], s: ['recurse', 'container', 'force'], pos: ['path', 'destination'] },
   'move-item': { v: [...PS_FS, 'destination'], s: [], pos: ['path', 'destination'] },
   'rename-item': { v: ['path', 'newname', 'credential'], s: [], pos: ['path', 'newname'] },
-  'new-item': { v: ['path', 'name', 'itemtype', 'value', 'credential'], s: [], pos: ['path'] },
+  'new-item': { v: ['path', 'name', 'itemtype', 'type', 'value', 'credential'], s: [], pos: ['path'] },
   'set-location': { v: ['path', 'stackname'], s: [], pos: ['path'] },
   'push-location': { v: ['path', 'stackname'], s: [], pos: ['path'] },
   'select-string': { v: ['pattern', 'path', 'include', 'exclude', 'encoding', 'context', 'inputobject', 'culture'], s: ['simplematch', 'casesensitive', 'quiet', 'list', 'notmatch', 'allmatches', 'raw', 'noemphasis'], pos: ['pattern', 'path'] },
@@ -1098,6 +1165,10 @@ function psParam(w) {
 /** Binds arguments like PowerShell does: names by unique prefix, then positional parameters in order. */
 function psBind(words, spec) {
   const values = {};
+  const put = (n, parts) => {
+    values[n] ??= [];
+    for (const x of parts) values[n].push(x);
+  };
   const on = new Set();
   const free = [];
   const extra = [];
@@ -1119,7 +1190,9 @@ function psBind(words, spec) {
     const name = resolve(p[0]);
     if (name && v.includes(name)) {
       const parts = p[1] !== undefined ? words[i].parts.map((x, k) => (k ? x : x.slice(x.indexOf(':') + 1))) : words[(i += 1)]?.parts ?? [];
-      values[name] = [...(values[name] ?? []), ...parts];
+      put(name, parts);
+      // `cat -e .env`: a short option of a native program with the same name takes no value.
+      if (spec.native && p[0].length <= 2 && p[1] === undefined) for (const x of parts) extra.push(x);
     } else if (name) {
       if (!/^\$?false$/i.test(p[1] ?? '')) on.add(name);
     } else {
@@ -1130,8 +1203,8 @@ function psBind(words, spec) {
   }
   const order = (spec.pos ?? []).filter((n) => !values[n]);
   free.forEach((parts, k) => {
-    if (k < order.length) values[order[k]] = parts;
-    else extra.push(...parts);
+    if (k < order.length) put(order[k], parts);
+    else for (const x of parts) extra.push(x);
   });
   return { get: (n) => values[n] ?? [], has: (n) => n in values, on, extra };
 }
@@ -1153,8 +1226,35 @@ function psWrite(paths, value = []) {
 
 const psTarget = (t) => (/^(\$null|nul)$/i.test(t) ? '/dev/null' : psPath(t));
 
+/** robocopy: `source destination [file...] [options]` → cp source files... destination. */
+function robocopy(args) {
+  const [from = '.', to = '.', ...rest] = args;
+  const files = [];
+  const redirects = [];
+  let excluded = false;
+  for (const x of rest) {
+    const m = /^\/([\w+]+)(?::([\s\S]*))?$/.exec(x);
+    if (!m) {
+      if (!excluded) files.push(x);
+      continue;
+    }
+    // The names after /XF and /XD are skipped, not copied.
+    excluded = /^x[fd]$/i.test(m[1]);
+    if (!m[2]) continue;
+    if (/^(uni)?log\+?$/i.test(m[1])) redirects.push({ op: '>', fd: null, target: psTarget(m[2]) });
+    else if (/^(job|save)$/i.test(m[1])) files.push(m[2]);
+  }
+  return { argv: ['cp', from, ...files.map((x) => psJoin(from, x)), to], redirects };
+}
+
+/** Commands that also exist as native programs: on Linux and macOS PowerShell runs those. */
+const PS_NATIVE = new Set(['cat', 'cp', 'mv', 'rm', 'rmdir', 'ls', 'tee', 'sort', 'diff']);
+
 /** Translates one PowerShell command: { argv, redirects?, scripts?, evalUsed?, up?, lit? }. */
-function translatePs(words, up) {
+function translatePs(words, up, piped, flags) {
+  // `NODE_ENV=production npm ...` is Bash syntax; the rules for assignments still apply.
+  const start = words.findIndex((w) => !ASSIGN.test(w.value));
+  if (start > 0) return { ...translatePs(words.slice(start), up, piped, flags), assigns: words.slice(0, start).map((w) => w.value) };
   const head = words[0].value;
   const args = words.slice(1);
   const native = () => ({ argv: words.map((w) => w.value) });
@@ -1163,7 +1263,16 @@ function translatePs(words, up) {
   let name = PS_ALIASES.get(plain) ?? plain;
   const all = args.flatMap((w) => w.parts);
   if ((plain === 'curl' || plain === 'wget') && args.some((w) => /^(uri|method|outfile|infile|body|headers|usebasicparsing)$/.test(psParam(w)?.[0] ?? ''))) name = 'invoke-webrequest';
-  if (name === 'robocopy') return { argv: ['cp', ...all.filter((x) => !/^\/\w+(:|$)/.test(x)).slice(0, 2)] };
+  if (name === 'robocopy') return robocopy(all);
+  // The native `sort` reads and writes files.
+  if (plain === 'sort' && !piped && args.length) return { argv: [args.some((w) => /^-(o|-output)/.test(w.value)) ? 'sort' : 'cat', ...args.map((w) => w.value)] };
+  if (plain === 'sort' && args.some((w) => /^(-o.?|--output.*)$/.test(w.value) || /[\\/]|^\.\w/.test(w.value))) return native();
+  if (name === 'foreach-object') {
+    // `gci x | % Delete`: a method given by its name.
+    const free = args.filter((w) => !psParam(w));
+    if (free.length && PS_FILE_METHODS.test(free[0].value) && !free[0].group && psSpend(flags, up?.paths.length ?? 0))
+      return translatePsCall({ name: `$_.${free[0].value}`, args: free.slice(1).flatMap((w) => w.parts), files: up && !up.text ? up.paths : [], keep: true, filtered: up?.filtered });
+  }
   if (name === 'mkdir') return { argv: ['mkdir', ...all.filter((x) => !/^-\w+$/.test(x))] };
   if (name === 'get-location') return { argv: ['pwd'], lit: ['$PWD'] };
   if (name === 'pop-location') return { argv: ['popd'] };
@@ -1192,19 +1301,25 @@ function translatePs(words, up) {
     return { argv: [name, ...all], redirects };
   }
 
-  const p = psBind(args, spec);
+  const p = psBind(args, PS_NATIVE.has(plain) ? { ...spec, native: true } : spec);
   const own = p.get('path').map(psPath);
   const inherited = !p.has('path') && up && !(up.text && name === 'select-string') ? up : null;
   const paths = inherited ? inherited.paths.map(psPath) : own;
-  const picks = [...p.get('filter'), ...p.get('include')];
+  let picks = [...p.get('filter'), ...p.get('include')];
+  // A filter that matches every name is no filter.
+  const everything = picks.some((x) => /^[*?.]*\*[*?.]*$/.test(x));
+  if (everything && (name === 'remove-item' || name === 'get-childitem')) picks = [];
+  if (picks.length > 1 && paths.length > 1 && !psSpend(flags, picks.length * paths.length)) return { argv: [name] };
   const picked = picks.length ? (paths.length ? paths : ['.']).flatMap((d) => picks.map((f) => psJoin(d.replace(/[\\/]\*$/, ''), f))) : [];
   const env = paths.map(psEnvName).filter((x) => x !== undefined);
 
   if (PS_WRITERS.has(name)) return psWrite(paths, [...p.get('value'), ...p.extra]);
-  if (name === 'tee-object') return { argv: ['tee', ...paths], up };
+  if (name === 'tee-object') return { argv: ['tee', ...paths, ...p.extra.filter((x) => !x.startsWith('-'))], up };
   if (env.length && name !== 'remove-item' && name !== 'new-item' && name !== 'test-path') return { argv: ['printenv', ...env.filter((x) => x && x !== '*')] };
   if (name === 'join-path') {
-    const lit = own.map((d) => [d, ...p.get('childpath'), ...p.get('additionalchildpath'), ...p.extra].reduce((x, y) => psJoin(x, String(y).replace(/^[\\/]+/, ''))));
+    const tail = [...p.get('childpath'), ...p.get('additionalchildpath'), ...p.extra].map((x) => (/^[\\/]/.test(x) ? x.replace(/^[\\/]+/, '') : x)).join('/');
+    if (own.length > 1 && !psSpend(flags, own.length * (1 + tail.length / 100))) return { argv: [name] };
+    const lit = own.map((d) => psJoin(d, tail));
     return { argv: ['ls', ...lit], lit, up: { paths: lit } };
   }
   if (PS_META.has(name)) return { argv: ['ls', ...paths], lit: ['get-item', 'resolve-path', 'convert-path'].includes(name) ? paths : undefined, up: { paths: [...paths, ...picked] } };
@@ -1223,24 +1338,37 @@ function translatePs(words, up) {
     }
     // `-Path dir\* -Include *.ts` reads only the picked files.
     const files = [...(picks.length ? paths.filter((x) => !/[\\/]\*$/.test(x)) : paths), ...(inherited && !inherited.filtered ? inherited.globs ?? [] : []), ...picked];
-    if (name === 'select-string') return { argv: ['grep', ...pattern.flatMap((x) => ['-e', x]), '--', ...files] };
-    return { argv: ['cat', ...files, ...p.extra] };
+    if (name === 'select-string') return { argv: ['grep', ...pattern.flatMap((x) => ['-e', x]), '--', ...files, ...p.extra] };
+    return { argv: ['cat', ...files, ...p.extra.map(psPath)] };
   }
   if (name === 'remove-item') {
     const recursive = p.on.has('recurse');
     // Only the matching files are deleted, like `find -delete`.
-    if ((recursive && picks.length) || (inherited?.recursive && !recursive)) return { argv: ['find', ...paths, '-delete'], redirects: [] };
-    const targets = inherited?.filtered && !inherited.text ? ['$_'] : [...paths, ...picked];
+    const partial = picks.length && !PS_NATIVE.has(plain);
+    if ((recursive && partial) || (inherited?.recursive && !recursive)) return { argv: ['find', ...paths, '-delete'], redirects: [] };
+    // Only some of the items are deleted, and it is not known which: `$_` asks.
+    if ((inherited?.filtered && !inherited.text) || args.some((w) => w.filtered)) return { argv: ['rm', ...(recursive ? ['-r'] : []), '$_'], reads: paths };
+    const targets = [...paths, ...picked];
+    // A native `rm` has no filters: their values are more files.
+    if (recursive && (picks.length || everything)) targets.push(...(PS_NATIVE.has(plain) ? [...p.get('filter'), ...p.get('include')] : []), '$_');
     return { argv: ['rm', ...(recursive ? ['-r'] : []), ...targets, ...p.extra.filter((x) => !x.startsWith('-'))] };
   }
-  if (name === 'copy-item') return { argv: p.has('tosession') || p.has('fromsession') ? ['scp', ...all] : ['cp', ...paths, ...picked, ...(p.has('destination') ? p.get('destination').map(psPath) : ['.'])] };
-  if (name === 'move-item') return { argv: ['mv', ...paths, ...picked, ...(p.has('destination') ? p.get('destination').map(psPath) : ['.'])] };
+  if (name === 'copy-item' && (p.has('tosession') || p.has('fromsession'))) return { argv: ['scp', ...all] };
+  if (name === 'copy-item' || name === 'move-item') {
+    // Extra words (`cp a b dir` of the native program): the last one is written too.
+    const extra = p.extra.filter((x) => !x.startsWith('-')).map(psPath);
+    const to = p.has('destination') ? p.get('destination').map(psPath) : ['.'];
+    return { argv: [name === 'copy-item' ? 'cp' : 'mv', ...paths, ...picked, ...extra, ...to], redirects: extra.slice(-1).map((target) => ({ op: '>', fd: null, target })) };
+  }
+  if (name === 'rename-item' && !psSpend(flags, paths.length > 1 ? paths.length * p.get('newname').length : 0)) return { argv: [name] };
   if (name === 'rename-item') return { argv: ['mv', ...paths, ...paths.flatMap((x) => p.get('newname').map((n) => `${x.slice(0, Math.max(x.lastIndexOf('/'), x.lastIndexOf('\\')) + 1)}${n}`))] };
   if (name === 'new-item') {
     if (env.length) return psWrite(paths, p.get('value'));
-    const targets = p.has('name') ? (paths.length ? paths : ['.']).flatMap((d) => p.get('name').map((n) => psJoin(d, n))) : paths;
-    if (/^d/i.test(p.get('itemtype')[0] ?? '')) return { argv: ['mkdir', ...targets], lit: targets };
-    if (/link|junction/i.test(p.get('itemtype')[0] ?? '')) return { argv: ['ln', '-s', ...p.get('value').map(psPath), ...targets] };
+    if (paths.length > 1 && !psSpend(flags, paths.length * p.get('name').length)) return { argv: [name] };
+    const targets = p.has('name') ? (paths.length ? paths : ['.']).flatMap((d) => p.get('name').map((n) => psJoin(d, n))) : [...paths, ...p.extra.filter((x) => !x.startsWith('-'))];
+    const type = [...p.get('itemtype'), ...p.get('type')][0] ?? '';
+    if (/^d/i.test(type)) return { argv: ['mkdir', ...targets], lit: targets };
+    if (/link|junction/i.test(type)) return { argv: ['ln', '-s', ...p.get('value').map(psPath), ...targets] };
     return { argv: ['touch', ...targets] };
   }
   if (name === 'set-location' || name === 'push-location') return { argv: [name === 'set-location' ? 'cd' : 'pushd', ...paths] };
@@ -1265,10 +1393,22 @@ function translatePs(words, up) {
 
 const PS_TEXT_TYPES = /^\[(system\.)?(string|regex|math|convert|guid|datetime|timespan|int|int32|int64|long|double|char|bool|console|array|text\.encoding|(io\.)?path)\]::/i;
 
-/** .NET calls: `[IO.File]::WriteAllText(path, ...)`, `(Get-Item x).Delete()`. */
-function translatePsCall({ name, args }) {
+// Methods that only work with text, numbers, dates and collections.
+const PS_TEXT_METHODS = /^(split|replace|trim(start|end)?|contains(key|value)?|startswith|endswith|(last)?indexof(any)?|substring|pad(left|right)|to(string|char\w*|array|list|lower\w*|upper\w*|u?int\d*|double|decimal|boolean|shortdatestring|(local|universal)time)|equals|gettype|compareto|insert|remove|removeat|join|match(es)?|ismatch|getenumerator|gethashcode|add(days|hours|minutes|seconds|months|years)|clone|get(string|bytes)|foreach|where)$/i;
+// Types whose static methods only compute; a call to any other type may run a program, so it asks.
+const PS_SAFE_TYPES = /^\[(system\.)?(uri|version|enum|random|bitconverter|object|byte|decimal|float|single|datetimeoffset|environment|xml(\.[\w.]+)?|collections\.[\w.]+|linq\.[\w.]+|text\.[\w.]+|globalization\.[\w.]+|security\.(cryptography|principal)\.[\w.]+|diagnostics\.(stopwatch|fileversioninfo)|threading\.(thread|tasks\.task)|net\.(dns|ipaddress|webutility|webrequest|servicepointmanager)|web\.httputility|io\.[\w.]+|runtime\.interopservices\.runtimeinformation)(\[\])?\]::/i;
+// Methods that change or open the file they belong to.
+const PS_FILE_METHODS = /^(delete|open\w*|moveto|copyto|createtext|appendtext|replace|encrypt|decrypt)$/i;
+// Methods that run a program or code.
+const PS_RUN_METHODS = /^((begin)?invoke\w*|start|run|exec\w*|shellexecute\w*|add(script|command)|newscriptblock|createinstance|load(file|from|withpartialname))$/i;
+
+/** .NET calls: `[IO.File]::WriteAllText(path, ...)`, `(Get-Item x).Delete()`. `files` — what the object is, when it is known. */
+function translatePsCall({ name, args, files = [], keep = false, filtered = false, computed = false }) {
   const io = /^\[(?:system\.)?io\.(file|directory|streamwriter|streamreader|filestream|fileinfo|directoryinfo)\]::(\w+)$/i.exec(name);
   const paths = args.map(psPath);
+  // An unknown call: the words are checked like the arguments of any program, together they keep `name, value` pairs.
+  const words = [...files, ...args, ...(args.length > 1 ? [args.join(',')] : [])];
+  const unknown = { argv: ['ps-call', ...words] };
   if (io) {
     const m = io[2].toLowerCase();
     const dir = io[1].toLowerCase().startsWith('directory');
@@ -1286,14 +1426,27 @@ function translatePsCall({ name, args }) {
     return { argv: ['echo', ...args] };
   }
   if (/^\[(system\.management\.automation\.)?scriptblock\]::create$/i.test(name)) return { argv: [], evalUsed: true, scripts: args };
-  if (PS_TEXT_TYPES.test(name)) return { argv: ['echo', ...args] };
-  if (/\.delete$/i.test(name)) return { argv: ['rm', '-r', name.slice(0, -7)] };
-  if (/\.open(text|read)?$/i.test(name)) return { argv: ['cat', name.replace(/\.\w+$/, '')] };
+  if (PS_TEXT_TYPES.test(name) && !computed) return { argv: ['echo', ...args] };
+  const method = /(?:::|\.)(\w+)$/.exec(name.slice(-80))?.[1] ?? '';
+  if (computed) return { ...unknown, evalUsed: true };
+  if ((/process\]::start$/i.test(name) || /^shellexecute/i.test(method)) && args.length)
+    return { argv: [args[0], ...args.slice(1).flatMap((x) => x.split(/\s+/)).filter(Boolean)], evalUsed: true };
+  const foreign = /::\w+$/.test(name) && !/::(new|get\w*)$/i.test(name) && !PS_SAFE_TYPES.test(name);
+  if (foreign || PS_RUN_METHODS.test(method) || /assembly\]::\w*load\w*$/i.test(name))
+    return { ...unknown, evalUsed: true, scripts: /^(invokescript|addscript|newscriptblock|run|exec)$/i.test(method) ? args.slice(0, 1) : [] };
+  // The object itself is the file; a very long name is not worth a check.
+  const own = name.length > 1000 ? null : name.replace(/\.\w+$/, '');
+  if (own === null && PS_FILE_METHODS.test(method)) return { ...unknown, evalUsed: true };
+  // One of many items, or a file from a filtered list: the target of a deletion is not known exactly.
+  const on = files.length ? files : [own];
+  if (/\.delete$/i.test(name)) return { argv: ['rm', '-r', ...(keep ? ['$_'] : []), ...(filtered ? [] : on)], reads: filtered ? on : [] };
+  if (/\.open(text|read)?$/i.test(name)) return { argv: ['cat', ...on] };
+  if (files.length && /^(createtext|appendtext|openwrite)$/i.test(method)) return psWrite(files);
   if (/\.downloadfile(async)?$/i.test(name)) return { argv: ['curl', ...args.slice(0, 1), '-o', psTarget(args[1] ?? '')] };
-  if (/\.(moveto|copyto)$/i.test(name)) return { argv: [/moveto$/i.test(name) ? 'mv' : 'cp', name.slice(0, -7), ...paths.slice(0, 1)] };
-  if (name.startsWith('[') && name.includes('::')) return { argv: ['ps-call', ...args] };
-  // Methods of objects: the text is data, but the reviewer may not run anything that can write.
-  return { argv: [/\.(write\w*|append\w*|create\w*|open\w*|save|start|kill|invoke\w*|set\w*)$/i.test(name) ? 'ps-call' : 'echo'] };
+  if (/\.(upload\w+|(post|put|patch|delete)async)$/i.test(name)) return { argv: ['curl', '-X', 'POST', ...words] };
+  if (/\.(moveto|copyto)$/i.test(name)) return { argv: [/moveto$/i.test(name) ? 'mv' : 'cp', ...on, ...paths.slice(0, 1)] };
+  if (PS_TEXT_METHODS.test(method) && name.includes('.') && !name.includes('::') && !(files.length && /^(replace|foreach|where)$/i.test(method) && args.length)) return { argv: ['echo', ...args] };
+  return unknown;
 }
 
 /** Translates `cmd /c` built-ins. */
@@ -1306,7 +1459,13 @@ function translateCmd(words) {
   const files = rest.filter((x) => !isSwitch(x));
   if (name === 'type') return { argv: ['cat', ...files] };
   if (['del', 'erase', 'rd', 'rmdir'].includes(name)) return { argv: ['rm', ...(flags.includes('/s') ? ['-r'] : []), ...files] };
-  if (['copy', 'xcopy', 'robocopy'].includes(name)) return { argv: ['cp', ...files.slice(0, 2)] };
+  if (name === 'robocopy') return robocopy(rest);
+  if (name === 'copy' || name === 'xcopy') {
+    // `copy a + b target`; otherwise the second name is the target.
+    const plus = files.length > 2 && files.some((x) => x.includes('+'));
+    const list = files.flatMap((x, i) => (i < files.length - 1 ? x.split('+').filter(Boolean) : [x]));
+    return { argv: ['cp', ...(plus || files.length < 3 ? list : [files[0], ...files.slice(2), files[1]])] };
+  }
   if (name === 'move' || name === 'ren' || name === 'rename') return { argv: ['mv', ...files] };
   if (name === 'dir') return { argv: ['ls', ...files] };
   if (name === 'mklink') return { argv: ['ln', '-s', ...files] };
@@ -1320,6 +1479,17 @@ const rawSegment = (r, pipedFrom, ps = true) => ({
   argv: r.argv, assigns: r.assigns ?? [], redirects: r.redirects ?? [], heredocs: [], pipedFrom, ps, scripts: r.scripts ?? [], evalUsed: Boolean(r.evalUsed),
 });
 
+const psOperator = (w) => !w.quoted && !w.group && /^(-[a-z]+|[-+*/%?:!=]+|\.\.|[.[+*/%-].*|.*\])$/i.test(w.value);
+
+/** Files that a command finds and something later may read; a bare `*` says nothing. */
+function psReads(paths) {
+  const found = paths.filter((x) => x && !/(^|[\\/])[.*?+^$]+$/.test(x));
+  return found.length ? [rawSegment({ argv: ['cat', ...found] }, false)] : [];
+}
+
+/** Joins the operands of `a + b`. What follows a variable may be a whole file name: `$dir + '.env'` → `$dir/.env`. */
+const psConcat = (operands) => operands.reduce((x, y) => (/\$[\w:]{1,60}$/.test(x.slice(-64)) && /^[^\\/]/.test(y) ? `${x}/${y}` : x + y), '');
+
 /** One statement/pipeline element → { segs, up, lit }. */
 function buildPs(tokens, pipedFrom, up, ctx) {
   let words = [];
@@ -1328,11 +1498,15 @@ function buildPs(tokens, pipedFrom, up, ctx) {
   const segs = [];
   let call = false;
   let assigned = null;
+  let source = null; // the keyword of `switch -File x`
   let pending = null;
   for (const t of tokens) {
     if (t.type === 'word') {
       segs.push(...t.segs);
-      for (const c of t.calls) segs.push(rawSegment(translatePsCall(c), false));
+      for (const c of t.calls) {
+        const translated = translatePsCall(c);
+        segs.push(rawSegment(translated, false), ...psReads(translated.reads ?? []));
+      }
       if (pending) {
         for (const target of t.parts) redirects.push({ op: pending.op, fd: pending.fd, target: psTarget(target) });
         pending = null;
@@ -1344,12 +1518,21 @@ function buildPs(tokens, pipedFrom, up, ctx) {
     else if (t.type === 'call') call = true;
     else if (t.type === 'assign') {
       assigned = words[words.length - 1]?.value ?? '';
+      const file = psDriveVar(assigned);
+      if (file !== null) redirects.push({ op: '>', fd: null, target: file });
       words = [];
     }
   }
   if (!call && !pipedFrom)
-    while (words.length && !words[0].quoted && PS_KEYWORDS.has(words[0].value.toLowerCase())) words = words.slice(/^(function|filter)$/i.test(words[0].value) ? 2 : 1);
-  if (words.length > 2 && /^\$/.test(words[0].value) && /^in$/i.test(words[1].value)) words = words.slice(2);
+    while (words.length && !words[0].quoted && PS_KEYWORDS.has(words[0].value.toLowerCase())) {
+      source = words[0].value.toLowerCase();
+      words = words.slice(/^(function|filter)$/i.test(words[0].value) ? 2 : 1);
+    }
+  // `switch -File x { ... }` reads the file line by line.
+  if (source === 'switch' && words.some((x) => /^f/.test(psParam(x)?.[0] ?? '')))
+    segs.push(rawSegment({ argv: ['cat', ...words.flatMap((x) => (psParam(x) ? [psParam(x)[1] ?? ''] : x.parts)).filter(Boolean).map(psPath)] }, false));
+  const loop = words.length > 2 && /^\$/.test(words[0].value) && /^in$/i.test(words[1].value);
+  if (loop) words = words.slice(2);
 
   // `. script` runs its operand like `& script`.
   if (!ctx.cmd && words.length > 1 && !words[0].quoted && !words[0].item && words[0].value === '.') {
@@ -1358,20 +1541,24 @@ function buildPs(tokens, pipedFrom, up, ctx) {
   }
 
   let res = null;
+  let found = null;
   const w = words[0];
   if (w) {
     // Without `&` a string, a variable, a group or a number is an expression, not a command.
     const expression = !call && (w.quoted || w.group || w.item || /^([$@[!+-]|\d+(\.|$))/.test(w.value));
     if (ctx.cmd) res = translateCmd(words);
-    else if (!expression) res = translatePs(words, pipedFrom ? up : null);
+    else if (!expression) res = translatePs(words, pipedFrom ? up : null, pipedFrom, ctx.flags);
     else {
       const concat = words.length > 1 && words.length % 2 === 1 && words.every((x, i) => i % 2 === 0 || (x.value === '+' && !x.quoted));
       const single = words.length === 1 && !w.calls.length;
-      const lit = concat ? [words.filter((x, i) => i % 2 === 0).map((x) => x.value).join('')] : single ? w.parts.slice() : null;
+      const lit = concat ? [psConcat(words.filter((x, i) => i % 2 === 0).map((x) => x.value))] : single ? w.parts.slice() : null;
       // `(Get-Item x).FullName` is still the path.
       if (single && w.group && lit.length === 1) lit[0] = lit[0].replace(/\.(FullName|Path|ProviderPath)$/i, '');
-      res = { argv: ['echo', ...words.map((x) => x.value)], lit, up: single && w.up ? w.up : lit ? { paths: lit, text: true } : null };
+      // Two operands in a row are not an expression we understand: check the words like the arguments of a program.
+      const known = blocks.length || words.every((x, i) => i === 0 || psOperator(x) || psOperator(words[i - 1]) || /^\[[^\]]*\]$/.test(words[i - 1].value));
+      res = { argv: [known ? 'echo' : 'ps-call', ...words.map((x) => x.value)], lit, up: single && w.up ? w.up : lit ? { paths: lit, text: true } : null };
     }
+    found = res.up?.paths ?? null;
     const env = assigned === null ? undefined : /\$\{?env:(\w*)\}?$/i.exec(assigned)?.[1];
     if (env !== undefined) {
       if (!expression) segs.push(rawSegment(res, pipedFrom));
@@ -1379,17 +1566,24 @@ function buildPs(tokens, pipedFrom, up, ctx) {
     } else if (assigned !== null && expression && !words.some((x) => x.calls.length)) res = { argv: [], assigns: [`ps:${words.map((x) => x.value).join(' ')}`] };
   }
   if (res || redirects.length) segs.push(rawSegment({ ...res, argv: res?.argv ?? [], redirects: [...(res?.redirects ?? []), ...redirects] }, pipedFrom, !ctx.cmd));
-  const item = up && !up.filtered && pipedFrom ? up.paths : ctx.item;
-  for (const raw of blocks) segs.push(...parsePs(raw, { ...ctx, depth: ctx.depth + 1, item }).segs);
+  segs.push(...psReads(res?.reads ?? []));
+  // Files kept in a variable are used later under another name.
+  if ((assigned !== null || loop) && w) {
+    const name = PS_ALIASES.get(w.value.toLowerCase()) ?? w.value.toLowerCase();
+    if (found && !/^(test-path|get-filehash|get-acl|split-path)$/.test(name)) segs.push(...psReads(found));
+  }
+  const inner = { ...ctx, depth: ctx.depth + 1, ...(up && pipedFrom ? { item: up.paths, filtered: Boolean(up.filtered) } : {}) };
+  for (const raw of blocks) for (const x of parsePs(raw, inner).segs) segs.push(x);
   // `gci | ? { ... }`: the block does not change what flows on.
-  return { segs, up: res?.up ?? null, lit: assigned === null && !redirects.length && !blocks.length ? res?.lit ?? null : null };
+  const args = words.length === 1 ? w.parts : res?.lit?.length === 1 && words[1]?.value === '+' ? [...res.lit, ...words.filter((x) => x.value !== '+').map((x) => x.value)] : null;
+  return { segs, args, up: res?.up ?? null, lit: assigned === null && !redirects.length && !blocks.length ? res?.lit ?? null : null };
 }
 
 /** Parses PowerShell (or `cmd /c`, ctx.cmd) text into raw segments. `lit` — the value of a single literal/path expression. */
 function parsePs(text, ctx) {
-  if (ctx.depth > PS_MAX_DEPTH) {
+  if (ctx.flags.broken || ctx.depth > PS_MAX_DEPTH) {
     ctx.flags.broken = true;
-    return { segs: [], up: null, lit: null };
+    return { segs: [], up: null, lit: null, args: [] };
   }
   const tokens = ctx.cmd ? lexCmd(text) : lexPs(text, ctx);
   const segs = [];
@@ -1411,7 +1605,10 @@ function parsePs(text, ctx) {
     else part.push(t);
   }
   end(false);
-  return { segs, up: count ? last.up : null, lit: count === 1 ? last.lit : null };
+  const lit = count === 1 ? last.lit : null;
+  // `args` — the words of an argument list, as text when they are not literal.
+  const blocksOnly = tokens.every((t) => t.type === 'block' || t.type === 'op');
+  return { segs, up: count ? last.up : null, lit, args: (count === 1 ? last.args : null) ?? lit ?? (blocksOnly ? [] : [text]) };
 }
 
 /** Script text of `powershell -Command ...` / `-EncodedCommand ...`; null — a script file, stdin or nothing. */
@@ -1446,7 +1643,11 @@ export function analyze(command, depth = 0, dialect = 'bash') {
   const raws = dialect === 'bash'
     ? toSegments(lex(text, nested, flags))
     : parsePs(text, { flags, depth: 0, item: null, cmd: dialect === 'cmd' }).segs;
-  if (flags.broken) result.tooDeep = true;
+  if (flags.broken) {
+    result.tooDeep = true;
+    // Already a denial: do not spend time on the rest.
+    if (dialect !== 'bash') return result;
+  }
   let prevRaw = null;
   for (const raw of raws) {
     const firstBase = base(raw.argv[0] ?? '');
