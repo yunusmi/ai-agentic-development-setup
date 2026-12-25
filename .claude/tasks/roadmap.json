@@ -1045,13 +1045,15 @@
       "owns": [
         "harness/scripts/dashboard/tests/qa/**"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "Скриншоты каждого экрана на 1440, 768 и 390 px, светлая и тёмная схема ОС",
         "Нет ошибок консоли и упавших запросов; axe без серьёзных нарушений",
         "Проверка с prefers-reduced-motion"
       ],
-      "evidence": [],
+      "evidence": [
+        "run.mjs: no problems at 1440, 768, 390, 360 px in both themes; with and without motion; axe clean"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
