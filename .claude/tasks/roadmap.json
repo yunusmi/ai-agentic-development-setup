@@ -645,7 +645,7 @@
         "harness/scripts/dashboard/tests/settings.test.mjs",
         "harness/scripts/dashboard/tests/server.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Белый список полей: model в agents/*.md (haiku, sonnet, opus, inherit), limits.maxConcurrentAgents 1–12, limits.retryBudget 0–5, gate.workspaceTasks; любое другое поле — 400",
         "apply работает только с --allow-writes; токен 32 байта печатается в терминал, живёт в памяти, сравнивается через timingSafeEqual",
@@ -657,8 +657,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-25T12:02:35.302Z"
     },
     {
       "id": "D-021",

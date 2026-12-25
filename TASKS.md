@@ -36,7 +36,7 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-020 | Запись настроек: preview, apply, токен | backend | D-006 | ⬜ TODO |  |  |
+| D-020 | Запись настроек: preview, apply, токен | backend | D-006 | 🟡 IN_PROGRESS |  |  |
 | D-021 | Экран «Настройки» | frontend | D-020, D-007 | ⬜ TODO |  |  |
 
 ## Phase 5 — Поставка
