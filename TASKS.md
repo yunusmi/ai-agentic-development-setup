@@ -30,7 +30,7 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-021 | Экран «Настройки» | frontend | D-020, D-007 | ⬜ TODO |  |  |
+| D-021 | Экран «Настройки» | frontend | D-020, D-007 | 🟡 IN_PROGRESS |  |  |
 
 ## Phase 5 — Поставка
 

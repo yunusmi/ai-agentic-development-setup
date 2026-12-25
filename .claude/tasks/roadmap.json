@@ -722,7 +722,7 @@
         "harness/scripts/dashboard/tests/screen-settings.test.mjs",
         "harness/scripts/dashboard/public/styles.css"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Модели по ролям, лимиты, проверки gate, безопасность только для чтения",
         "Ввод токена, diff перед сохранением, сообщение «применится с новой сессии»"
@@ -731,8 +731,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:16.132Z"
     },
     {
       "id": "D-022",
