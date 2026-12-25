@@ -618,13 +618,15 @@
         "harness/scripts/dashboard/public/notify/**",
         "harness/scripts/dashboard/tests/screen-notify.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "Web Notifications только по кнопке и только когда вкладка в фоне; клик открывает задачу",
         "Правила по умолчанию: блокер, агент молчит, ждёт владельца, волна завершена; склейка за 60 с; тихие часы",
         "document.title с (N) и favicon с бейджем на canvas; настройки в localStorage под try/catch"
       ],
-      "evidence": [],
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
