@@ -45,7 +45,7 @@
 |---|---|---|---|---|---|---|
 | D-030 | Установка флагом --with-dashboard | backend | D-006, D-007 | ⬜ TODO |  |  |
 | D-031 | Документация дашборда | implementer | D-020, D-022 | ⬜ TODO |  |  |
-| D-032 | CI: тесты дашборда и Windows | implementer | D-006, D-050 | ⬜ TODO |  |  |
+| D-032 | CI: тесты дашборда и Windows | implementer | D-006, D-050 | 🟡 IN_PROGRESS |  |  |
 | D-040 | Живая проверка всех экранов | qa | D-010, D-011, D-012, D-013, D-014, D-015, D-016, D-017, D-018, D-019, D-021 | ⬜ TODO |  |  |
 
 Closed: 8 — `tasks.mjs render --scope all`

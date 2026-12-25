@@ -802,7 +802,7 @@
         ".github/workflows/ci.yml",
         "package.json"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "npm test включает harness/scripts/dashboard/tests/*.test.mjs",
         "Матрица CI добавляет windows-latest хотя бы для Node 20"
@@ -811,8 +811,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "devops",
+      "claimedAt": "2026-12-25T12:02:35.858Z"
     },
     {
       "id": "D-040",
