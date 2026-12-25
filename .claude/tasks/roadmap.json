@@ -647,7 +647,7 @@
         "harness/scripts/dashboard/public/palette/**",
         "harness/scripts/dashboard/tests/screen-palette.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Задачи, агенты, экраны, действия; фильтр по вводу; стрелки и Enter",
         "Действия только копируют команды в буфер, ничего не запускают"
@@ -656,8 +656,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:13.495Z"
     },
     {
       "id": "D-020",
