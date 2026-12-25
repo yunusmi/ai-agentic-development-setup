@@ -75,7 +75,8 @@ export function createDashboard({ root, usageDir, watchOptions } = {}) {
   const key = (e) => JSON.stringify(e);
   const broadcast = () => {
     cached = null;
-    if (!clients.size) return;
+    // Whoever connects later gets the records written until then with the state: they are not news.
+    if (!clients.size) { seen = null; return; }
     let s;
     try { s = state(); } catch (e) { console.error(`dashboard: ${e.message}`); return; }
     // New journal records are sent one by one (toasts, notifications), then the whole state.
@@ -105,6 +106,8 @@ export function createDashboard({ root, usageDir, watchOptions } = {}) {
     const path = url.pathname;
     if (path.startsWith('/api/settings/') && req.method === 'POST') return reply(res, 501, { error: 'writing settings is not available' });
     if (req.method !== 'GET' && req.method !== 'HEAD') return reply(res, 405, { error: 'method not allowed' }, { Allow: 'GET, HEAD' });
+    // Other sites cannot read the answers, but could keep the server busy.
+    if (path.startsWith('/api/') && !['same-origin', 'none', undefined].includes(req.headers['sec-fetch-site'])) return reply(res, 403, { error: 'foreign origin' });
     if (path === '/api/state') return reply(res, 200, state());
     if (path === '/api/usage') {
       const since = url.searchParams.get('since') ?? '';

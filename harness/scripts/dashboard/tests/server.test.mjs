@@ -70,6 +70,27 @@ test('a foreign Host gets 421', async () => {
   assert.equal((await request('/api/state', { host: `localhost:${port}` })).status, 200);
 });
 
+test('the API refuses requests of other sites', async () => {
+  for (const [site, code] of [['cross-site', 403], ['same-site', 403], ['same-origin', 200], ['none', 200]]) assert.equal((await request('/api/state', { headers: { 'Sec-Fetch-Site': site } })).status, code, site);
+  assert.equal((await request('/', { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status === 403, false);
+});
+
+test('records written while nobody was connected are not sent as news', async () => {
+  const journal = join(dir, '.claude/state/events.jsonl');
+  const add = (summary) => appendFileSync(journal, `${JSON.stringify({ v: 1, ts: new Date().toISOString(), type: 'guard.decision', decision: 'deny', rule: 'G-SECRET', summary })}\n`);
+  const first = await stream();
+  await first.next('state');
+  first.close();
+  await new Promise((r) => { setTimeout(r, 300); });
+  for (let i = 0; i < 5; i++) add(`old ${i}`);
+  for (let i = 0; i < 40 && (await request('/api/state')).json().events.at(-1).summary !== 'old 4'; i++) await new Promise((r) => { setTimeout(r, 100); });
+  const second = await stream();
+  assert.equal((await second.next('state')).events.at(-1).summary, 'old 4');
+  add('new');
+  assert.equal((await second.next('event')).summary, 'new');
+  second.close();
+});
+
 test('listens on 127.0.0.1 only', async (t) => {
   assert.equal(dash.server.address().address, '127.0.0.1');
   const other = Object.values(networkInterfaces()).flat().find((i) => i.family === 'IPv4' && !i.internal)?.address;
