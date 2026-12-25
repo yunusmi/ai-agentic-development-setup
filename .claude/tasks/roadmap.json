@@ -400,14 +400,16 @@
         "harness/scripts/dashboard/public/screens/tasks.js",
         "harness/scripts/dashboard/tests/screen-tasks.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "Колонки по статусам, карточка задачи: owns, зависимости, приёмка, доказательства, попытки",
         "Смена статуса по SSE — карточка плавно переезжает",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
