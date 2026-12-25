@@ -804,12 +804,14 @@
         ".github/workflows/ci.yml",
         "package.json"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "npm test включает harness/scripts/dashboard/tests/*.test.mjs",
         "Матрица CI добавляет windows-latest хотя бы для Node 20"
       ],
-      "evidence": [],
+      "evidence": [
+        "npm test lists the dashboard tests"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
