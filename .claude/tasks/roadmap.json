@@ -462,7 +462,7 @@
         "harness/scripts/dashboard/public/screens/timeline.js",
         "harness/scripts/dashboard/tests/screen-timeline.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Полосы работы агентов за выбранный день из событий",
         "Повтор: 4 часа за 8 с, пауза, ползунок, список работавших в выбранный момент",
@@ -473,8 +473,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:13:58.965Z"
     },
     {
       "id": "D-014",
