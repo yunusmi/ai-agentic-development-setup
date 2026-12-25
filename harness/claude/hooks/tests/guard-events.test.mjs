@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HOOKS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GUARD = path.join(HOOKS, 'guard.mjs');
@@ -62,6 +62,36 @@ describe('guard.decision', () => {
     assert.doesNotMatch(fs.readFileSync(journal(), 'utf8'), /S3cr3t/);
     for (const e of list.slice(0, -1)) assert.match(e.summary, /\.env/, JSON.stringify(e));
     assert.match(list.at(-1).summary, /git push origin feat\/x/);
+  });
+  it('quoted and printed text never reaches the journal, whatever rule wins', () => {
+    const S = 'S3cr3tValue';
+    const commands = [
+      `git push --force origin main && sed -i "s/old/${S}/" .env`, `git push --force origin main && sed -i s/old/${S}/ .env`,
+      `git push --force origin main; echo "a;${S}" > .env`, `echo "a; ${S}" | git push origin feat/x`, `echo "a & ${S}" | git push origin feat/x`,
+      `echo "a > ${S}" | git push origin feat/x`, `echo a\\;${S} | git push origin feat/x`, `bash -c "echo ${S}; git push origin feat/x"`,
+      `/bin/echo ${S}; git push origin feat/x`, `'echo' ${S}; git push origin feat/x`, `FOO="a ${S} b" cat .env`, `echo "a;${S}.key" > .env`,
+      `echo $'it\\'s ${S}' | git push origin feat/x`, `git push --force origin main; sed -i s/old/${S}/ \\\n .env`,
+    ];
+    for (const c of commands) run(call(c));
+    run(call('git push --force origin main; Set-Content .env "C:\\" ' + S + ' "x"', { tool_name: 'PowerShell' }));
+    const list = events('guard.decision');
+    assert.equal(list.length, commands.length + 1);
+    for (const [i, e] of list.entries()) assert.doesNotMatch(JSON.stringify(e), /S3cr3t/, commands[i]);
+  });
+  it('names of secret files stay visible, also in quotes', () => {
+    for (const [c, want] of [['cat ".env"', 'cat .env'], ['cat config/.env.local', 'cat config/.env.local'], ['docker run --env-file=.env x', 'docker .env']]) { run(call(c)); assert.equal(events('guard.decision').at(-1)?.summary, want); }
+  });
+  it('a long command does not slow the guard down', () => {
+    const src = fs.readFileSync(GUARD, 'utf8');
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'guard-summary-')), 's.mjs');
+    fs.writeFileSync(f, src.slice(src.indexOf('const SECRET_FILE'), src.indexOf('function who()')) + 'export { summaryOf };');
+    return import(pathToFileURL(f)).then(({ summaryOf }) => {
+      const long = ['cat .env ' + ('a'.repeat(80) + '/').repeat(50), 'cat .env ' + '-/'.repeat(2000), '"'.repeat(4000), 'echo '.repeat(800), ' echo'.repeat(800) + '\\', 'x'.repeat(5e6), '.env.key'.repeat(500)];
+      for (const command of long) {
+        const t = Array.from({ length: 5 }, () => { const t0 = performance.now(); summaryOf({ tool_name: 'Bash', tool_input: { command } }, 'G-SECRET'); return performance.now() - t0; });
+        assert.ok(Math.min(...t) < 10, `${command.slice(0, 20)} ${t}`);
+      }
+    });
   });
   it('invalid input is still a denial', () => {
     assert.equal(run('{broken').status, 2);
