@@ -38,7 +38,8 @@
     {
       "id": "Q-2",
       "text": "Нужна ли светлая тема в цветах Moment Notes в первой версии?",
-      "status": "open"
+      "status": "answered",
+      "answer": "Да, светлая тоже нужна (владелец, 24.12.2026)"
     },
     {
       "id": "Q-3",
@@ -60,7 +61,7 @@
         "harness/claude/hooks/lib/event-log.mjs",
         "harness/scripts/tests/events.test.mjs"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "appendEvent(root, event) пишет одну строку JSON одним appendFileSync, не длиннее 4 КБ, и никогда не бросает исключений",
         "Журнал пишется в основной checkout через git common dir, а не в worktree агента",
@@ -71,13 +72,25 @@
         "Тест: 8 параллельных процессов по 200 записей — ни одной перемешанной строки"
       ],
       "evidence": [
-        "events.test.mjs 12/12, including 8 processes x 200 records"
+        "events.test.mjs 12/12, including 8 processes x 200 records",
+        "gate GREEN on development d6e41c8: 1966 tests, 0 failed"
       ],
-      "review": null,
+      "review": "Independent review, third round: APPROVE (0ac4b06)",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-24T14:51:55.993Z"
+      "claimedAt": "2026-12-24T14:51:55.993Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "1a14806c829f705dd575e0ba4e217592517b67d39999c89f05819e115eee13e7",
+          "head": "d6e41c8c29e02db327d2e19a3d0b21f246ba0ebe",
+          "at": "2026-12-24T15:21:10.246Z"
+        },
+        "waived": null,
+        "review": "Independent review, third round: APPROVE (0ac4b06)",
+        "skipped": [],
+        "at": "2026-12-25T09:28:12.641Z"
+      }
     },
     {
       "id": "D-002",
@@ -247,7 +260,8 @@
         "Загрузка: не меньше 2 с, закрывается после /api/state, не больше 4 с, дальше скелетоны",
         "Переход между экранами 280 мс, шапка неподвижна; prefers-reduced-motion выключает всё движение",
         "Подключение к SSE с переподключением; данные выводятся только через textContent",
-        "Ctrl K открывает пустой контейнер поиска (наполняет D-019); g o / g t / g f и ? работают вне полей ввода"
+        "Ctrl K открывает пустой контейнер поиска (наполняет D-019); g o / g t / g f и ? работают вне полей ввода",
+        "Светлая и тёмная темы: по схеме ОС, с переключателем в шапке; контраст текста 4,5:1 в обеих"
       ],
       "evidence": [],
       "review": null,
@@ -613,20 +627,32 @@
         "harness/claude/hooks/lib/policy.mjs",
         "harness/claude/hooks/tests/dashboard-rule.test.mjs"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "Субагент запускает dashboard/server.mjs с --allow-writes — deny; главная сессия — ask",
         "Команда агента с /api/settings/apply или X-Harness-Token — deny (curl, wget, node -e, python -c, PowerShell)",
         "Все существующие тесты guard и adversarial зелёные"
       ],
       "evidence": [
-        "dashboard-rule.test.mjs 64/64"
+        "dashboard-rule.test.mjs 64/64",
+        "gate GREEN on development d6e41c8: 1966 tests, 0 failed"
       ],
-      "review": null,
+      "review": "Independent review, second round: APPROVE",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-24T14:51:56.636Z"
+      "claimedAt": "2026-12-24T14:51:56.636Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "1a14806c829f705dd575e0ba4e217592517b67d39999c89f05819e115eee13e7",
+          "head": "d6e41c8c29e02db327d2e19a3d0b21f246ba0ebe",
+          "at": "2026-12-24T15:21:10.246Z"
+        },
+        "waived": null,
+        "review": "Independent review, second round: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T09:28:13.110Z"
+      }
     },
     {
       "id": "D-030",
@@ -769,7 +795,7 @@
         "harness/scripts/lib/tasks-core.mjs",
         "tests/install.test.mjs"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "На Windows gate.mjs run выполняет скрипты npm, pnpm и yarn (раньше ENOENT)",
         "npm test на Windows без падений",
@@ -777,13 +803,25 @@
         "CRLF после checkout с core.autocrlf не делает TASKS.md устаревшим"
       ],
       "evidence": [
-        "npm test on Windows: 1887 pass, 0 fail; gate GREEN"
+        "npm test on Windows: 1887 pass, 0 fail; gate GREEN",
+        "gate GREEN on development d6e41c8: 1966 tests, 0 failed"
       ],
-      "review": null,
+      "review": "Independent review: APPROVE",
       "blockers": [],
       "retries": 0,
       "claimedBy": "claude-backend",
-      "claimedAt": "2026-12-24T14:49:18.457Z"
+      "claimedAt": "2026-12-24T14:49:18.457Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "1a14806c829f705dd575e0ba4e217592517b67d39999c89f05819e115eee13e7",
+          "head": "d6e41c8c29e02db327d2e19a3d0b21f246ba0ebe",
+          "at": "2026-12-24T15:21:10.246Z"
+        },
+        "waived": null,
+        "review": "Independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T09:28:12.135Z"
+      }
     },
     {
       "id": "D-051",
