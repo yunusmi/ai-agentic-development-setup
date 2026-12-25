@@ -15,7 +15,7 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-006 | HTTP-сервер: API, SSE, защита | backend | D-005 | 🟡 IN_PROGRESS |  |  |
+| D-006 | HTTP-сервер: API, SSE, защита | backend | D-005 | 🔍 IN_REVIEW | server tests 12/12 |  |
 | D-007 | Каркас интерфейса: меню, роутинг, тема, загрузка, переходы | frontend | D-005 | 🟡 IN_PROGRESS |  |  |
 
 ## Phase 3 — Экраны

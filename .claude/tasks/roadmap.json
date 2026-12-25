@@ -275,7 +275,7 @@
         "harness/scripts/dashboard/server.mjs",
         "harness/scripts/dashboard/tests/server.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "Слушает только 127.0.0.1, порт 4177 по умолчанию, --port, --open; занятый порт — понятная ошибка",
         "GET /api/state, GET /api/stream (SSE: state, event), GET /api/usage?since= с кэшем 60 с через usage.aggregate",
@@ -284,7 +284,9 @@
         "POST /api/settings/* отвечает 501 до задачи D-020",
         "fs.watch со склейкой 150 мс плюс опрос mtime раз в 2 с; тест обновления на Linux и Windows"
       ],
-      "evidence": [],
+      "evidence": [
+        "server tests 12/12"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
