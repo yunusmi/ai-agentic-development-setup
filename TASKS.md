@@ -13,7 +13,7 @@
 | D-003 | Gate пишет запуски, блокировки Stop-хука, старт и стоп агентов | backend | D-001, D-050 | 🔍 IN_REVIEW | targeted tests green in the task worktree |  |
 | D-004 | tasks.mjs пишет смены статусов и получает команду ping | backend | D-001 | 🔍 IN_REVIEW | targeted tests green in the task worktree |  |
 | D-005 | Сборка состояния проекта для дашборда (state.mjs) | backend | D-001 | 🔍 IN_REVIEW | targeted tests green in the task worktree |  |
-| D-051 | Guard: пути Windows с обратными слэшами и командлеты PowerShell | backend | D-022 | ⬜ TODO |  |  |
+| D-051 | Guard: пути Windows с обратными слэшами и командлеты PowerShell | backend | D-022 | 🟡 IN_PROGRESS |  |  |
 
 ## Phase 2 — Сервер и каркас
 

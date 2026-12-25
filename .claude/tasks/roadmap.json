@@ -846,7 +846,7 @@
         "harness/claude/hooks/lib/shell.mjs",
         "harness/claude/hooks/tests/powershell.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "PowerShell: Get-Content секрета, запись в .claude/settings.json и в чужой worktree, Remove-Item корня проекта с путями через обратный слэш дают то же решение, что и через прямой",
         "Bash: то же для путей в двойных кавычках",
@@ -856,8 +856,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-25T09:52:46.836Z"
     }
   ]
 }
