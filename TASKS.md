@@ -15,7 +15,7 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-031 | Документация дашборда | implementer | D-020, D-022 | 🟡 IN_PROGRESS |  |  |
+| D-031 | Документация дашборда | implementer | D-020, D-022 | 🔍 IN_REVIEW | links resolve; every claim compared with the code by the reviewer |  |
 
 Closed: 24 — `tasks.mjs render --scope all`
 

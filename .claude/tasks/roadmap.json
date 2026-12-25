@@ -968,13 +968,15 @@
         "docs/dashboard-overview.png",
         "docs/limitations.md"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "docs/dashboard.md: запуск, экраны, журнал событий, запись настроек, ограничения",
         "README (EN и RU): раздел и скриншот",
         "security-model: G-DASHBOARD и модель угроз дашборда"
       ],
-      "evidence": [],
+      "evidence": [
+        "links resolve; every claim compared with the code by the reviewer"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
