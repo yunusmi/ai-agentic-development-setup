@@ -1165,6 +1165,39 @@
       "retries": 0,
       "claimedBy": "backend",
       "claimedAt": "2026-12-25T09:52:46.836Z"
+    },
+    {
+      "id": "D-052",
+      "phase": 5,
+      "priority": "P2",
+      "title": "Обновить README и остальную документацию с учётом дашборда",
+      "agent": "docs",
+      "model": "sonnet",
+      "deps": [
+        "D-031",
+        "D-051"
+      ],
+      "owns": [
+        "README.md",
+        "README.ru.md",
+        "docs/architecture.md",
+        "docs/adoption-guide.md",
+        "docs/configuration.md",
+        "docs/faq.md",
+        "docs/model-routing.md",
+        "docs/multi-agent.md",
+        "docs/quality-gate.md"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "README (EN и RU): дашборд и журнал событий на схеме установки, в команде установки и в разделе о волнах",
+        "Архитектура, внедрение, конфигурация, FAQ, multi-agent, quality gate и расход токенов описывают дашборд, журнал и ping там, где это нужно читателю",
+        "Каждое утверждение сверено с кодом, ссылки не сломаны"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0
     }
   ]
 }
