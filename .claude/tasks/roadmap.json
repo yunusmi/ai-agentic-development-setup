@@ -586,14 +586,16 @@
         "harness/scripts/dashboard/public/screens/usage.js",
         "harness/scripts/dashboard/tests/screen-usage.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "Токены по агентам и моделям, доля от всего, период",
         "Пометка, что Codex не учитывается",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
