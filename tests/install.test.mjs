@@ -220,6 +220,86 @@ test('--with-ci installs workflows', () => {
   assert.ok(exists(repo, '.github/workflows/claude-review.yml'));
 });
 
+const DASHBOARD = 'scripts/harness/dashboard';
+const DASHBOARD_SRC = path.join(ROOT, 'harness', 'scripts', 'dashboard');
+const shipped = () => listFiles(DASHBOARD_SRC).filter((f) => !f.startsWith('tests' + path.sep));
+
+test('the dashboard is not installed by default', () => {
+  const repo = makeRepo();
+  const r = run(repo);
+  assert.equal(r.code, 0, r.err);
+  assert.ok(!exists(repo, DASHBOARD));
+  assert.ok(exists(repo, 'scripts/harness/lib/tasks-core.mjs'), 'the other scripts are still installed');
+  assert.doesNotMatch(r.out, /Dashboard installed|dashboard was not touched/);
+});
+
+test('--with-dashboard installs the dashboard without its tests, byte for byte, and it starts', () => {
+  const repo = makeRepo();
+  const r = run(repo, '--with-dashboard');
+  assert.equal(r.code, 0, r.err);
+  const files = shipped();
+  assert.ok(files.includes('server.mjs'));
+  assert.ok(files.some((f) => f.endsWith('.woff2')), 'binary fonts are part of the check');
+  assert.deepEqual(listFiles(path.join(repo, DASHBOARD)), files);
+  for (const f of files) {
+    const same = fs.readFileSync(path.join(DASHBOARD_SRC, f)).equals(fs.readFileSync(path.join(repo, DASHBOARD, f)));
+    assert.ok(same, `${f} differs from the source`);
+  }
+  // --help loads every server-side import, including the shared harness scripts.
+  const server = spawnSync(process.execPath, [`${DASHBOARD}/server.mjs`, '--help'], { cwd: repo, encoding: 'utf8' });
+  assert.equal(server.status, 0, server.stderr);
+  assert.match(server.stdout, /--port/);
+  assert.match(run(repo, '--help').out, /--with-dashboard/);
+});
+
+test('--with-dashboard --dry-run lists the files and writes nothing', () => {
+  const repo = makeRepo();
+  const r = run(repo, '--dry-run', '--with-dashboard');
+  assert.equal(r.code, 0, r.err);
+  const created = r.out.split('Would create')[1].split('\n').map((l) => l.trim());
+  for (const f of shipped()) assert.ok(created.includes(path.join(DASHBOARD, f)), `${f} is not in the plan`);
+  assert.deepEqual(listFiles(repo), []);
+});
+
+test('--with-dashboard re-run: unchanged files stay, local edits need --force', () => {
+  const repo = makeRepo();
+  run(repo, '--with-dashboard');
+  const css = `${DASHBOARD}/public/styles.css`;
+  const original = read(repo, css);
+  const again = run(repo, '--with-dashboard');
+  assert.equal(again.code, 0, again.err);
+  assert.doesNotMatch(again.out, /Skipped|Created|Overwritten/);
+  fs.writeFileSync(path.join(repo, css), '/* local edit */\n');
+  const kept = run(repo, '--with-dashboard');
+  assert.equal(read(repo, css), '/* local edit */\n');
+  assert.match(kept.out, /Skipped[\s\S]*styles\.css/);
+  assert.doesNotMatch(kept.out, /dashboard imports them/);
+  run(repo, '--with-dashboard', '--force');
+  assert.equal(read(repo, css), original);
+});
+
+test('a later run without --with-dashboard keeps the installed dashboard as is, also with --force', () => {
+  const repo = makeRepo();
+  run(repo, '--with-dashboard');
+  fs.writeFileSync(path.join(repo, DASHBOARD, 'public', 'styles.css'), '/* local edit */\n');
+  const snapshot = () => listFiles(path.join(repo, DASHBOARD)).map((f) => [f, read(repo, `${DASHBOARD}/${f}`)]);
+  const before = snapshot();
+  for (const extra of [[], ['--force']]) {
+    const r = run(repo, ...extra);
+    assert.equal(r.code, 0, r.err);
+    assert.deepEqual(snapshot(), before);
+    assert.match(r.out, /dashboard was not touched/);
+  }
+});
+
+test('--with-dashboard warns when kept harness scripts differ from this version', () => {
+  const repo = makeRepo({ 'scripts/harness/lib/config.mjs': '// older copy\n' });
+  const r = run(repo, '--with-dashboard');
+  assert.equal(r.code, 0, r.err);
+  assert.equal(read(repo, 'scripts/harness/lib/config.mjs'), '// older copy\n');
+  assert.match(r.out, /dashboard imports them/);
+});
+
 test('--with-qa auto-detects platforms from markers', () => {
   const repo = makeRepo({
     'package.json': '{}',
