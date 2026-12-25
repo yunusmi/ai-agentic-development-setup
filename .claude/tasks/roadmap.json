@@ -493,7 +493,7 @@
         "harness/scripts/dashboard/public/screens/files.js",
         "harness/scripts/dashboard/tests/screen-files.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Дерево папок с владельцами и статусами",
         "Блоки «Пересечение» и «Без владельца»",
@@ -504,8 +504,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:01.686Z"
     },
     {
       "id": "D-015",
