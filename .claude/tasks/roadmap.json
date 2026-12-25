@@ -524,7 +524,7 @@
         "harness/scripts/dashboard/public/screens/gate.js",
         "harness/scripts/dashboard/tests/screen-gate.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "История запусков с проверками, что падает чаще, блокировки Stop-хука",
         "Без журнала — только последний запуск из gate.json и подсказка",
@@ -535,8 +535,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:04.145Z"
     },
     {
       "id": "D-016",

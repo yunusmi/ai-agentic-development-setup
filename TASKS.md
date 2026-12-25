@@ -20,7 +20,7 @@
 | D-012 | Экран «Граф» | frontend | D-006, D-007 | 🔍 IN_REVIEW | screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px |  |
 | D-013 | Экран «Таймлайн» с повтором волны | frontend | D-006, D-007 | 🔍 IN_REVIEW | screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px |  |
 | D-014 | Экран «Файлы» | frontend | D-006, D-007 | 🔍 IN_REVIEW | screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px |  |
-| D-015 | Экран «Gate» | frontend | D-006, D-007 | ⬜ TODO |  |  |
+| D-015 | Экран «Gate» | frontend | D-006, D-007 | 🟡 IN_PROGRESS |  |  |
 | D-016 | Экран «Guard» | frontend | D-006, D-007 | ⬜ TODO |  |  |
 | D-017 | Экран «Расход» | frontend | D-006, D-007 | ⬜ TODO |  |  |
 | D-018 | Уведомления и счётчик на вкладке | frontend | D-006, D-007 | ⬜ TODO |  |  |
