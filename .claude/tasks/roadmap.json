@@ -311,7 +311,7 @@
         "harness/scripts/dashboard/public/fonts/**",
         "harness/scripts/dashboard/tests/ui-lib.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "Hash-роутинг #/overview и так далее, экран = модуль screens/<name>.js с render(state, root)",
         "Цвета, отступы и шрифты из макета Claude Design; Inter и JetBrains Mono локально (OFL)",
@@ -321,7 +321,9 @@
         "Ctrl K открывает пустой контейнер поиска (наполняет D-019); g o / g t / g f и ? работают вне полей ввода",
         "Светлая и тёмная темы: по схеме ОС, с переключателем в шапке; контраст текста 4,5:1 в обеих"
       ],
-      "evidence": [],
+      "evidence": [
+        "ui-lib tests pass, headless QA without problems"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
