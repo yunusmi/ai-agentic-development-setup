@@ -323,7 +323,7 @@
         "harness/scripts/dashboard/public/fonts/**",
         "harness/scripts/dashboard/tests/ui-lib.test.mjs"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "Hash-роутинг #/overview и так далее, экран = модуль screens/<name>.js с render(state, root)",
         "Цвета, отступы и шрифты из макета Claude Design; Inter и JetBrains Mono локально (OFL)",
@@ -334,13 +334,25 @@
         "Светлая и тёмная темы: по схеме ОС, с переключателем в шапке; контраст текста 4,5:1 в обеих"
       ],
       "evidence": [
-        "ui-lib tests pass, headless QA without problems"
+        "ui-lib tests pass, headless QA without problems",
+        "gate GREEN (2041 tests, 2039 pass, 2 skipped, YAML checked); headless QA with axe: no problems in both themes"
       ],
-      "review": null,
+      "review": "independent review: APPROVE (16d8286 and fc0b88d, two reviewers)",
       "blockers": [],
       "retries": 0,
       "claimedBy": "frontend",
-      "claimedAt": "2026-12-25T11:24:41.050Z"
+      "claimedAt": "2026-12-25T11:24:41.050Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "0e30c4beb56da662bfec1d1870952780e3703b94d6dcebc211e4c4e019a326c3",
+          "head": "29391c1183a14891855beb402de076ae270a64e1",
+          "at": "2026-12-25T12:13:48.587Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE (16d8286 and fc0b88d, two reviewers)",
+        "skipped": [],
+        "at": "2026-12-25T12:13:49.391Z"
+      }
     },
     {
       "id": "D-010",
@@ -645,7 +657,7 @@
         "harness/scripts/dashboard/tests/settings.test.mjs",
         "harness/scripts/dashboard/tests/server.test.mjs"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "Белый список полей: model в agents/*.md (haiku, sonnet, opus, inherit), limits.maxConcurrentAgents 1–12, limits.retryBudget 0–5, gate.workspaceTasks; любое другое поле — 400",
         "apply работает только с --allow-writes; токен 32 байта печатается в терминал, живёт в памяти, сравнивается через timingSafeEqual",
@@ -654,13 +666,25 @@
         "Событие settings.change в журнал"
       ],
       "evidence": [
-        "settings, server tests 30/30"
+        "settings, server tests 30/30",
+        "gate GREEN; settings, screen-settings, server tests 38/38 on Node 18.20, 20.18 and 26.15"
       ],
-      "review": null,
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-25T12:02:35.302Z"
+      "claimedAt": "2026-12-25T12:02:35.302Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "0e30c4beb56da662bfec1d1870952780e3703b94d6dcebc211e4c4e019a326c3",
+          "head": "29391c1183a14891855beb402de076ae270a64e1",
+          "at": "2026-12-25T12:13:48.587Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:13:49.962Z"
+      }
     },
     {
       "id": "D-021",
@@ -804,19 +828,31 @@
         ".github/workflows/ci.yml",
         "package.json"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "npm test включает harness/scripts/dashboard/tests/*.test.mjs",
         "Матрица CI добавляет windows-latest хотя бы для Node 20"
       ],
       "evidence": [
-        "npm test lists the dashboard tests"
+        "npm test lists the dashboard tests",
+        "gate GREEN through the new npm test, YAML checked; script tried on Node 18 and 20 with cmd and bash; the workflow has not run on GitHub yet (no push)"
       ],
-      "review": null,
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
       "claimedBy": "devops",
-      "claimedAt": "2026-12-25T12:02:35.858Z"
+      "claimedAt": "2026-12-25T12:02:35.858Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "0e30c4beb56da662bfec1d1870952780e3703b94d6dcebc211e4c4e019a326c3",
+          "head": "29391c1183a14891855beb402de076ae270a64e1",
+          "at": "2026-12-25T12:13:48.587Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:13:50.507Z"
+      }
     },
     {
       "id": "D-040",

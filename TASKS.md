@@ -11,12 +11,6 @@
 |---|---|---|---|---|---|---|
 | D-051 | Guard: пути Windows с обратными слэшами и командлеты PowerShell | backend | D-022 | 🟡 IN_PROGRESS |  |  |
 
-## Phase 2 — Сервер и каркас
-
-| ID | Task | Agent | Depends on | Status | Evidence | Blocker |
-|---|---|---|---|---|---|---|
-| D-007 | Каркас интерфейса: меню, роутинг, тема, загрузка, переходы | frontend | D-005 | 🔍 IN_REVIEW | ui-lib tests pass, headless QA without problems |  |
-
 ## Phase 3 — Экраны
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
@@ -36,7 +30,6 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-020 | Запись настроек: preview, apply, токен | backend | D-006 | 🔍 IN_REVIEW | settings, server tests 30/30 |  |
 | D-021 | Экран «Настройки» | frontend | D-020, D-007 | ⬜ TODO |  |  |
 
 ## Phase 5 — Поставка
@@ -45,10 +38,9 @@
 |---|---|---|---|---|---|---|
 | D-030 | Установка флагом --with-dashboard | backend | D-006, D-007 | ⬜ TODO |  |  |
 | D-031 | Документация дашборда | implementer | D-020, D-022 | ⬜ TODO |  |  |
-| D-032 | CI: тесты дашборда и Windows | implementer | D-006, D-050 | 🔍 IN_REVIEW | npm test lists the dashboard tests |  |
 | D-040 | Живая проверка всех экранов | qa | D-010, D-011, D-012, D-013, D-014, D-015, D-016, D-017, D-018, D-019, D-021 | ⬜ TODO |  |  |
 
-Closed: 8 — `tasks.mjs render --scope all`
+Closed: 11 — `tasks.mjs render --scope all`
 
 ## Open questions
 
