@@ -141,7 +141,8 @@ main:focus { outline: none; }
 .head-side { display: flex; align-items: center; gap: 14px; flex-shrink: 0; color: var(--text-muted); font-size: var(--fs-small); white-space: nowrap; }
 .head-where { display: none; }
 @media (min-width: 1560px) { .head-where { display: inline; } }
-.main { display: flex; flex-direction: column; gap: var(--section-gap); min-width: 0; animation: page var(--dur-page) var(--ease-out) both; }
+/* not "both": a filled transform would make .main the container of the fixed task sheet */
+.main { display: flex; flex-direction: column; gap: var(--section-gap); min-width: 0; animation: page var(--dur-page) var(--ease-out) backwards; }
 .banner { background: var(--surface); border: 1px solid var(--border-danger); border-radius: var(--radius-card); padding: var(--card-pad); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--touch); padding: 0 16px; border-radius: var(--radius-control); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); text-decoration: none; }
@@ -160,7 +161,7 @@ main:focus { outline: none; }
 .section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .section > h2, .section-head h2 { font-size: var(--fs-h2); }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
-.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); padding: 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); padding: 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
 .panel h2 { font-size: var(--fs-h2-panel); }
 .panel-danger { border-color: var(--border-danger); }
 .cols { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
