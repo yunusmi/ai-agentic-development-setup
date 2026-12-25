@@ -370,3 +370,12 @@ describe('PowerShell: speed', () => {
     }
   });
 });
+
+describe('settings.json', () => {
+  it('calls of every shell tool reach the guard', async () => {
+    const { readFileSync } = await import('node:fs');
+    const settings = JSON.parse(readFileSync(new URL('../../settings.json', import.meta.url), 'utf8'));
+    const guard = settings.hooks.PreToolUse.find((x) => x.hooks.some((h) => h.command.includes('guard.mjs')));
+    for (const tool of ['Bash', 'PowerShell', 'Monitor']) assert.match(tool, new RegExp(`^(?:${guard.matcher})$`));
+  });
+});
