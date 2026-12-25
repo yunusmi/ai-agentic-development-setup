@@ -537,7 +537,8 @@ function main(argv) {
       const input = raw.trim() ? JSON.parse(raw) : {};
       const d = stopHookDecision(input);
       const cwd = input.cwd || process.cwd();
-      if (d.code === 2) appendEvent(cwd, { type: 'gate.block', ...agentFields(input) });
+      if (!gitInfo(cwd)) { /* not a repository: nothing to journal, no folders are created */ }
+      else if (d.code === 2) appendEvent(cwd, { type: 'gate.block', ...agentFields(input) });
       else if (input.agent_id) appendEvent(cwd, { type: 'agent.stop', ...agentFields(input), ...(d.message ? { escalated: true } : {}) });
       if (d.message) process.stderr.write(d.message + '\n');
       // Escalation (exit 0) goes through a visible message, not silently.
@@ -553,7 +554,7 @@ function main(argv) {
     try {
       const raw = readStdin();
       const input = raw.trim() ? JSON.parse(raw) : {};
-      if (input.agent_id) appendEvent(input.cwd || process.cwd(), { type: 'agent.start', ...agentFields(input) });
+      if (input.agent_id && gitInfo(input.cwd || process.cwd())) appendEvent(input.cwd || process.cwd(), { type: 'agent.start', ...agentFields(input) });
       subagentStart(input);
     } catch (e) {
       process.stderr.write(`gate: subagent-start skipped: ${e && e.message}\n`);
