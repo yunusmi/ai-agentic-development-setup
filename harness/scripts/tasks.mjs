@@ -81,11 +81,11 @@ const mutate = (fn, eventOf) => {
         if (prob) throw new Error(`markdown.path ${data.markdown.path}: ${prob} — nothing was written`);
       }
       core.saveData(file, data);
+      if (own) appendEvent(root, eventOf(data)); // before the snapshot: the change is already saved, even if TASKS.md fails
       // Auto-refresh only for the project's own roadmap, never for a --file elsewhere.
       if (own) {
         const md = core.writeMarkdown(data, root);
         if (md) console.log(`${md} updated`);
-        appendEvent(root, eventOf(data));
       }
     });
   } catch (e) { fail(e.message); }
