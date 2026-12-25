@@ -586,7 +586,7 @@
         "harness/scripts/dashboard/public/screens/usage.js",
         "harness/scripts/dashboard/tests/screen-usage.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Токены по агентам и моделям, доля от всего, период",
         "Пометка, что Codex не учитывается",
@@ -597,8 +597,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:09.296Z"
     },
     {
       "id": "D-018",
