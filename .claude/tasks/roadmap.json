@@ -275,7 +275,7 @@
         "harness/scripts/dashboard/server.mjs",
         "harness/scripts/dashboard/tests/server.test.mjs"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "Слушает только 127.0.0.1, порт 4177 по умолчанию, --port, --open; занятый порт — понятная ошибка",
         "GET /api/state, GET /api/stream (SSE: state, event), GET /api/usage?since= с кэшем 60 с через usage.aggregate",
@@ -285,13 +285,25 @@
         "fs.watch со склейкой 150 мс плюс опрос mtime раз в 2 с; тест обновления на Linux и Windows"
       ],
       "evidence": [
-        "server tests 12/12"
+        "server tests 12/12",
+        "gate GREEN at de897d8 (1990 tests, 1988 pass, 2 skipped); server.test.mjs 12/12, also on Node 18; reviewer re-ran the reproductions"
       ],
-      "review": null,
+      "review": "independent review: APPROVE (435ae58)",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-25T11:24:40.592Z"
+      "claimedAt": "2026-12-25T11:24:40.592Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "71f2af2042643ac79ed0c62e37205aa9e3e8e843bf7742103f24464a6eef5709",
+          "head": "de897d845df4c0439286c23c942cf4705310d686",
+          "at": "2026-12-25T12:01:34.169Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE (435ae58)",
+        "skipped": [],
+        "at": "2026-12-25T12:02:34.659Z"
+      }
     },
     {
       "id": "D-007",
@@ -630,7 +642,8 @@
       "owns": [
         "harness/scripts/dashboard/settings.mjs",
         "harness/scripts/dashboard/server.mjs",
-        "harness/scripts/dashboard/tests/settings.test.mjs"
+        "harness/scripts/dashboard/tests/settings.test.mjs",
+        "harness/scripts/dashboard/tests/server.test.mjs"
       ],
       "status": "TODO",
       "acceptance": [
@@ -757,7 +770,9 @@
         "README.md",
         "README.ru.md",
         "CHANGELOG.md",
-        "docs/security-model.md"
+        "docs/security-model.md",
+        "docs/dashboard-overview.png",
+        "docs/limitations.md"
       ],
       "status": "TODO",
       "acceptance": [

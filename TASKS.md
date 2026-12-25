@@ -15,7 +15,6 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-006 | HTTP-сервер: API, SSE, защита | backend | D-005 | 🔍 IN_REVIEW | server tests 12/12 |  |
 | D-007 | Каркас интерфейса: меню, роутинг, тема, загрузка, переходы | frontend | D-005 | 🔍 IN_REVIEW | ui-lib tests pass, headless QA without problems |  |
 
 ## Phase 3 — Экраны
@@ -49,7 +48,7 @@
 | D-032 | CI: тесты дашборда и Windows | implementer | D-006, D-050 | ⬜ TODO |  |  |
 | D-040 | Живая проверка всех экранов | qa | D-010, D-011, D-012, D-013, D-014, D-015, D-016, D-017, D-018, D-019, D-021 | ⬜ TODO |  |  |
 
-Closed: 7 — `tasks.mjs render --scope all`
+Closed: 8 — `tasks.mjs render --scope all`
 
 ## Open questions
 
