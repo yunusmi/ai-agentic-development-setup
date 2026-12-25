@@ -106,7 +106,7 @@
         "harness/claude/hooks/guard.mjs",
         "harness/claude/hooks/tests/guard-events.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Событие guard.decision только для deny и ask: rule, tool, summary после redact, agentType, task из ветки feat/T-NNN-*",
         "agent.heartbeat не чаще раза в 30 секунд на agent_id",
@@ -117,8 +117,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-25T09:28:22.430Z"
     },
     {
       "id": "D-003",
