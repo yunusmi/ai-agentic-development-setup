@@ -288,6 +288,7 @@ a.row:focus-visible { outline-offset: -2px; }
 .setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--border); padding: 6px 0; }
 .setting .field { min-width: 72px; }
 .setting select.field { min-width: 140px; }
+.setting input[type='number'] { width: 84px; }
 .switch { flex-shrink: 0; width: 52px; height: var(--touch); padding: 0; border: 0; background: transparent; display: flex; align-items: center; }
 .switch span { width: 44px; height: 24px; border-radius: 12px; padding: 3px; background: var(--border-strong); display: flex; justify-content: flex-start; transition: background .15s; }
 .switch span::before { content: ''; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
