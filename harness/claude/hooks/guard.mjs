@@ -25,27 +25,40 @@ try {
 let input;
 const HEARTBEAT_MS = 30000;
 
-const SECRET_PATH = /(?:[\w.~:-]{0,80}[\\/]){0,12}(?:\.env[\w.-]{0,40}|[\w.-]{1,80}\.(?:pem|key|p12|pfx|jks|keystore|tfvars)|id_(?:rsa|dsa|ecdsa|ed25519)|credentials(?:\.\w{1,10})?|\.netrc|\.npmrc|\.pgpass)(?![\w-])/g;
+const SECRET_FILE = /^(?:.*[\\/:])?(?:\.env[\w.*?-]*|[\w.*?-]+\.(?:pem|key|p12|pfx|jks|keystore|tfvars)|id_(?:rsa|dsa|ecdsa|ed25519)|credentials(?:\.\w+)?|\.netrc|\.npmrc|\.pgpass)$/;
+const PRINTS = '(?:[\\w.:/\\\\-]{0,60}[\\\\/])?(?:echo|printf|Write-Output|Write-Host)(?:\\.exe)?';
+const PRINT_NAME = new RegExp(`^${PRINTS}$`, 'i');
+const PRINTED = new RegExp(`(^|[\\s;&|(])(${PRINTS})\\s(?:\\\\.|[^|;&>\\\\])*`, 'gi');
+const BASH_QUOTED = /\\.|\$'(?:[^'\\]|\\.)*'?|"(?:[^"\\]|\\.)*"?|'[^']*'?/g;
+const POWERSHELL_QUOTED = /`.|"(?:[^"`]|`.)*"?|'[^']*'?/g;
+/** Words that are names of secret files. Word by word and with a length cap: it runs on arbitrary agent input. */
+const secretFiles = (text) => text.split(/[\s;&|<>(){}=,@'"`]+/).filter((w) => w.length <= 300 && SECRET_FILE.test(w));
 
 /**
  * What the agent tried to do, without file contents: the first line of a command (heredoc bodies are cut) or a path.
- * Text that a command writes (echo, printf, here-strings) is hidden. A command that touches a secret file may carry its
- * content anywhere, so only the program and the names of secret files are kept. A Grep pattern may be the secret itself.
+ * Any quoted text and any printed text (echo, printf, here-strings) may be content, so both are hidden first. If the
+ * command names a secret file, unquoted arguments may be its content too: only the program and the file names are kept.
+ * A Grep pattern may be the secret itself.
  */
 function summaryOf(call, rule) {
   const ti = call?.tool_input && typeof call.tool_input === 'object' ? call.tool_input : {};
   if (typeof ti.command === 'string') {
     const text = ti.command.trim();
-    const line = text
+    const start = text.slice(0, 4000);
+    const line = start
       .split(/\r?\n/, 1)[0]
-      .slice(0, 4000)
       .replace(/<<<.*/, '<<< ***')
-      .replace(/(^|[\s;&|(])(echo|printf|Write-Output|Write-Host)\s[^|;&>]*/gi, '$1$2 *** ');
-    if (rule === 'G-SECRET') {
+      .replace(call.tool_name === 'PowerShell' ? POWERSHELL_QUOTED : BASH_QUOTED, (q) => {
+        if (!/^\$?["']/.test(q)) return q;
+        const inner = q.replace(/^\$?["']|["']$/g, '');
+        return !/\s/.test(inner) && (SECRET_FILE.test(inner.slice(0, 301)) || PRINT_NAME.test(inner)) ? inner : '***';
+      })
+      .replace(PRINTED, '$1$2 *** ');
+    if (rule === 'G-SECRET' || secretFiles(start).length) {
       const program = line.split(/\s+/).find((w) => !/^\w+=/.test(w)) ?? '';
-      return [/^[\w./\\-]{1,60}$/.test(program) ? program : '***', ...new Set(line.match(SECRET_PATH) ?? [])].join(' ');
+      return [/^[\w./\\-]{1,60}$/.test(program) ? program : '***', ...new Set(secretFiles(line))].join(' ');
     }
-    return line.length < text.length ? `${line} …` : line;
+    return text.length > start.length || text.includes('\n') ? `${line} …` : line;
   }
   return [ti.file_path ?? ti.notebook_path, call?.tool_name === 'Glob' ? ti.pattern : null, ti.glob, ti.path].filter((x) => typeof x === 'string').join(' ');
 }
