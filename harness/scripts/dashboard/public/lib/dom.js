@@ -35,8 +35,8 @@ function update(old, next) {
   for (const type of Object.keys(next.__on ?? {})) if (!old.__on?.[type]) old.addEventListener(type, dispatch);
   old.__on = next.__on;
   patch(old, [...next.childNodes]);
-  // What the user is typing right now is never overwritten.
-  for (const [k, v] of Object.entries(next.__props ?? {})) if (old[k] !== v && !(k === 'value' && old === document.activeElement)) old[k] = v;
+  // What the user is typing right now is never overwritten. A slider has nothing half-typed.
+  for (const [k, v] of Object.entries(next.__props ?? {})) if (old[k] !== v && !(k === 'value' && old === document.activeElement && old.type !== 'range')) old[k] = v;
   old.__props = next.__props;
 }
 
@@ -45,6 +45,9 @@ export function patch(parent, next) {
   const nodes = flat([next]);
   const keyed = new Map();
   for (const c of parent.childNodes) if (c.__key !== undefined) keyed.set(c.__key, c);
+  // Gone nodes first: then the others stay where they are, and moving a node would take the focus away from it.
+  const focused = document.activeElement, wanted = new Set(nodes.map((n) => n.__key));
+  for (const [key, c] of keyed) if (!wanted.has(key)) { keyed.delete(key); c.remove(); }
   let cur = parent.firstChild;
   for (const n of nodes) {
     let same = n.__key !== undefined ? keyed.get(n.__key) : cur && cur.__key === undefined ? cur : null;
@@ -55,6 +58,7 @@ export function patch(parent, next) {
     update(same, n);
   }
   while (cur) { const after = cur.nextSibling; cur.remove(); cur = after; }
+  if (focused !== document.activeElement && parent.contains(focused)) focused.focus({ preventScroll: true });
 }
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
