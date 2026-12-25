@@ -968,20 +968,32 @@
         "docs/dashboard-overview.png",
         "docs/limitations.md"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "docs/dashboard.md: запуск, экраны, журнал событий, запись настроек, ограничения",
         "README (EN и RU): раздел и скриншот",
         "security-model: G-DASHBOARD и модель угроз дашборда"
       ],
       "evidence": [
-        "links resolve; every claim compared with the code by the reviewer"
+        "links resolve; every claim compared with the code by the reviewer",
+        "links resolve; docs do not change the gate fingerprint, gate GREEN at a424eb5"
       ],
-      "review": null,
+      "review": "independent review: APPROVE (a471c61); the reviewer's wording applied after it",
       "blockers": [],
       "retries": 0,
       "claimedBy": "docs",
-      "claimedAt": "2026-12-25T12:22:05.991Z"
+      "claimedAt": "2026-12-25T12:22:05.991Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "4b8681bce67473427b1fb453c8b3d596d5e7f8d5f9976e1e5ebe6fd5832ee02f",
+          "head": "a424eb562b31bda3a27f28c985a7b212da017397",
+          "at": "2026-12-25T12:20:07.898Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE (a471c61); the reviewer's wording applied after it",
+        "skipped": [],
+        "at": "2026-12-25T12:24:33.063Z"
+      }
     },
     {
       "id": "D-032",

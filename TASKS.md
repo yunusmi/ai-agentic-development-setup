@@ -11,13 +11,7 @@
 |---|---|---|---|---|---|---|
 | D-051 | Guard: пути Windows с обратными слэшами и командлеты PowerShell | backend | D-022 | 🟡 IN_PROGRESS |  |  |
 
-## Phase 5 — Поставка
-
-| ID | Task | Agent | Depends on | Status | Evidence | Blocker |
-|---|---|---|---|---|---|---|
-| D-031 | Документация дашборда | implementer | D-020, D-022 | 🔍 IN_REVIEW | links resolve; every claim compared with the code by the reviewer |  |
-
-Closed: 24 — `tasks.mjs render --scope all`
+Closed: 25 — `tasks.mjs render --scope all`
 
 ## Open questions
 
