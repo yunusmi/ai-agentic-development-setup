@@ -431,7 +431,7 @@
         "harness/scripts/dashboard/public/screens/graph.js",
         "harness/scripts/dashboard/tests/screen-graph.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Задачи фазы со стрелками, волны, критический путь выделен",
         "Раскладка из graph(), без внешних библиотек; SVG с подписями доступен скринридеру",
@@ -442,8 +442,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:13:56.372Z"
     },
     {
       "id": "D-013",
