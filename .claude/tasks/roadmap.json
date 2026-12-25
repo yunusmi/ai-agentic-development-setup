@@ -493,14 +493,16 @@
         "harness/scripts/dashboard/public/screens/files.js",
         "harness/scripts/dashboard/tests/screen-files.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "Дерево папок с владельцами и статусами",
         "Блоки «Пересечение» и «Без владельца»",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
