@@ -135,7 +135,7 @@
         "harness/scripts/gate.mjs",
         "harness/scripts/tests/gate-events.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "gate.run: ok, checks (имя, ok, skipped), durationMs, первые 12 символов отпечатка, task",
         "gate.block, когда stop-hook не отпустил агента; agent.start и agent.stop из subagent-start и stop-hook",
@@ -145,8 +145,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-25T09:28:22.908Z"
     },
     {
       "id": "D-004",
