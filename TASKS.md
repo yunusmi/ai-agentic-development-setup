@@ -16,7 +16,7 @@
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
 | D-031 | Документация дашборда | implementer | D-020, D-022 | ⬜ TODO |  |  |
-| D-040 | Живая проверка всех экранов | qa | D-010, D-011, D-012, D-013, D-014, D-015, D-016, D-017, D-018, D-019, D-021 | ⬜ TODO |  |  |
+| D-040 | Живая проверка всех экранов | qa | D-010, D-011, D-012, D-013, D-014, D-015, D-016, D-017, D-018, D-019, D-021 | 🟡 IN_PROGRESS |  |  |
 
 Closed: 23 — `tasks.mjs render --scope all`
 
