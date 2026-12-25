@@ -70,6 +70,20 @@ test('an escalated stop is marked, a block of the main session is recorded', () 
   assert.deepEqual(events().map((e) => [e.type, e.agentType, !!e.escalated].join()), ['gate.block,main,false', 'gate.block,main,false', 'gate.block,subagent,false', 'gate.block,subagent,false', 'agent.stop,subagent,true']);
 });
 
+test('hooks outside a repository create nothing', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'no-repo-'));
+  for (const mode of ['subagent-start', 'stop-hook']) spawnSync(process.execPath, [GATE, mode], { cwd: dir, env, input: JSON.stringify({ cwd: dir, session_id: 's', agent_id: 'r1', agent_type: 'reviewer' }) });
+  assert.equal(existsSync(join(dir, '.claude/state/events.jsonl')), false);
+});
+
+test('a failing check leaves only its name and result', () => {
+  const { dir, gate, events } = repo();
+  writeFileSync(join(dir, 'a.mjs'), 'const leaked_source = (');
+  gate(['run']);
+  assert.deepEqual(events()[0].checks, [{ name: 'node --check a.mjs', ok: false }]);
+  assert.ok(!JSON.stringify(events()).includes('leaked_source'));
+});
+
 test('an unwritable journal changes neither the result nor the hook decision', () => {
   const { dir, gate, journal } = repo();
   mkdirSync(journal, { recursive: true });
