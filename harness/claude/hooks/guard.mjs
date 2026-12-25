@@ -7,12 +7,101 @@
 //   allow → silence, exit 0 (the regular permission rules apply afterwards).
 // Any guard error → exit 2 (fail-closed), including an invalid .claude/harness.config.json.
 // This is a heuristic, not a sandbox: it protects against agent mistakes.
+// deny/ask decisions and agent heartbeats go to the event journal (lib/event-log.mjs). The journal is best effort:
+// it is loaded lazily and every failure is swallowed, so it can never change a decision.
 
+import { closeSync, mkdirSync, openSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { evaluate } from './lib/policy.mjs';
 import { loadConfig } from './lib/config.mjs';
 
+let journal = null;
+try {
+  journal = await import('./lib/event-log.mjs');
+} catch {
+  /* no journal: the guard works without it */
+}
+
+let input;
+const HEARTBEAT_MS = 30000;
+
+/** What the agent tried to do, without file contents: the first line of a command (heredoc bodies are cut), a path or a pattern. */
+function summaryOf(call) {
+  const ti = call?.tool_input && typeof call.tool_input === 'object' ? call.tool_input : {};
+  if (typeof ti.command === 'string') {
+    const text = ti.command.trim();
+    const line = text.split(/\r?\n/, 1)[0];
+    return line.length < text.length ? `${line} …` : line;
+  }
+  return [ti.file_path ?? ti.notebook_path, ti.pattern, ti.glob, ti.path].filter((x) => typeof x === 'string').join(' ');
+}
+
+function who() {
+  const cwd = (input && typeof input.cwd === 'string' && input.cwd) || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  return {
+    root: process.env.CLAUDE_PROJECT_DIR || cwd,
+    fields: {
+      agentType: input?.agent_type || (input?.agent_id ? 'subagent' : 'main'),
+      agentId: input?.agent_id,
+      task: journal.taskOfBranch(journal.gitInfo(cwd)?.branch) ?? undefined,
+      runner: 'claude',
+    },
+  };
+}
+
+function record(decision, rule) {
+  try {
+    const { root, fields } = who();
+    journal.appendEvent(root, { type: 'guard.decision', decision, rule, tool: input?.tool_name, summary: summaryOf(input), ...fields });
+  } catch {
+    /* best effort */
+  }
+}
+
+/** agent.heartbeat, at most once in 30 s per agent_id; parallel tool calls of one agent are serialized by a lock file. */
+function heartbeat() {
+  try {
+    if (!input?.agent_id || !journal) return;
+    const { root, fields } = who();
+    const dir = join(journal.gitInfo(root)?.root ?? root, '.claude', 'state', 'heartbeat');
+    const mark = join(dir, String(input.agent_id).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 100));
+    const age = (f) => {
+      try {
+        return Date.now() - statSync(f).mtimeMs;
+      } catch {
+        return Infinity;
+      }
+    };
+    if (age(mark) < HEARTBEAT_MS) return;
+    mkdirSync(dir, { recursive: true });
+    const lock = `${mark}.lock`;
+    let fd;
+    try {
+      fd = openSync(lock, 'wx');
+    } catch {
+      if (age(lock) > 5000) unlinkSync(lock);
+      return;
+    }
+    try {
+      const last = age(mark);
+      if (last < HEARTBEAT_MS) return;
+      writeFileSync(mark, '');
+      journal.appendEvent(root, { type: 'agent.heartbeat', ...fields });
+      // A new agent: drop the marks of agents that are long gone.
+      if (last === Infinity) for (const f of readdirSync(dir)) if (age(join(dir, f)) > 24 * 3600 * 1000) unlinkSync(join(dir, f));
+    } finally {
+      closeSync(fd);
+      unlinkSync(lock);
+    }
+  } catch {
+    /* best effort */
+  }
+}
+
 function deny(reason) {
   process.stderr.write(`Blocked by guard: ${reason}\n`);
+  record('deny', /^\[([^\]]+)\]/.exec(reason)?.[1]);
+  heartbeat();
   process.exit(2);
 }
 
@@ -22,7 +111,6 @@ process.stdin.on('data', (chunk) => {
   raw += chunk;
 });
 process.stdin.on('end', () => {
-  let input;
   try {
     input = JSON.parse(raw);
   } catch {
@@ -62,6 +150,8 @@ process.stdin.on('end', () => {
         },
       }),
     );
+    record('ask', result.rule);
   }
+  heartbeat();
   process.exit(0);
 });
