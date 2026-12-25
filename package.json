@@ -19,7 +19,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test harness/claude/hooks/tests/*.test.mjs harness/scripts/tests/*.test.mjs tests/*.test.mjs"
+    "test": "node -e \"const {readdirSync}=require('fs');const files=['harness/claude/hooks/tests','harness/scripts/tests','harness/scripts/dashboard/tests','tests'].flatMap((d)=>readdirSync(d).filter((f)=>f.endsWith('.test.mjs')).map((f)=>d+'/'+f));process.exit(require('child_process').spawnSync(process.execPath,['--test',...files],{stdio:'inherit'}).status??1)\""
   },
   "repository": {
     "type": "git",
