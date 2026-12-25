@@ -645,7 +645,7 @@
         "harness/scripts/dashboard/tests/settings.test.mjs",
         "harness/scripts/dashboard/tests/server.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "Белый список полей: model в agents/*.md (haiku, sonnet, opus, inherit), limits.maxConcurrentAgents 1–12, limits.retryBudget 0–5, gate.workspaceTasks; любое другое поле — 400",
         "apply работает только с --allow-writes; токен 32 байта печатается в терминал, живёт в памяти, сравнивается через timingSafeEqual",
@@ -653,7 +653,9 @@
         "Атомарная запись, roadmap.json под withLock, проверка loadConfig и validate после записи, откат при ошибке",
         "Событие settings.change в журнал"
       ],
-      "evidence": [],
+      "evidence": [
+        "settings, server tests 30/30"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
