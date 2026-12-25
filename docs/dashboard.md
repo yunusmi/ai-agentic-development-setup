@@ -96,7 +96,7 @@ Nothing else can be changed from the page: protected branches, production hosts,
 
 - Only the changed values are replaced, the rest of each file stays as it was. `TASKS.md` is refreshed when the limits change and it is out of date.
 - If a file changed after you saw the preview, nothing is saved and the page asks you to look again.
-- After writing, the config and the tracker are validated, and an error restores the previous versions of all files. The one exception is a file that somebody else changed in the same moment: it is left alone, and the page names it.
+- After writing, the config and the tracker are validated, and an error restores the previous versions of all files. A file that somebody else changed in the same moment, or that cannot be written, is not restored, and the page names it.
 - Models apply to **new** Claude Code sessions. After a change of the gate checks run the gate again: the old result no longer counts.
 
 The security side, including the guard rule `G-DASHBOARD`, is described in [security-model.md](security-model.md#11-dashboard).
