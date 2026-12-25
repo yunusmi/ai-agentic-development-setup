@@ -618,7 +618,7 @@
         "harness/scripts/dashboard/public/notify/**",
         "harness/scripts/dashboard/tests/screen-notify.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Web Notifications только по кнопке и только когда вкладка в фоне; клик открывает задачу",
         "Правила по умолчанию: блокер, агент молчит, ждёт владельца, волна завершена; склейка за 60 с; тихие часы",
@@ -628,8 +628,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:10.964Z"
     },
     {
       "id": "D-019",
