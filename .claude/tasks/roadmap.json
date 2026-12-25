@@ -106,14 +106,16 @@
         "harness/claude/hooks/guard.mjs",
         "harness/claude/hooks/tests/guard-events.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "Событие guard.decision только для deny и ask: rule, tool, summary после redact, agentType, task из ветки feat/T-NNN-*",
         "agent.heartbeat не чаще раза в 30 секунд на agent_id",
         "Ошибка записи журнала не меняет решение guard и не замедляет его больше чем на 20 мс",
         "Все существующие тесты guard и adversarial зелёные"
       ],
-      "evidence": [],
+      "evidence": [
+        "targeted tests green in the task worktree"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
@@ -135,13 +137,15 @@
         "harness/scripts/gate.mjs",
         "harness/scripts/tests/gate-events.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "gate.run: ok, checks (имя, ok, skipped), durationMs, первые 12 символов отпечатка, task",
         "gate.block, когда stop-hook не отпустил агента; agent.start и agent.stop из subagent-start и stop-hook",
         "gate.json и доказательства VERIFIED работают как раньше; существующие тесты gate зелёные"
       ],
-      "evidence": [],
+      "evidence": [
+        "targeted tests green in the task worktree"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
@@ -162,13 +166,15 @@
         "harness/scripts/tasks.mjs",
         "harness/scripts/tests/tasks-events.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "task.add, task.claim, task.status пишутся только после успешной мутации под замком",
         "Новая команда: tasks.mjs ping <id> --agent <name> [--runner codex] пишет agent.heartbeat и ничего не меняет в roadmap.json",
         "Существующие тесты tasks зелёные"
       ],
-      "evidence": [],
+      "evidence": [
+        "targeted tests green in the task worktree"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
@@ -190,7 +196,7 @@
         "harness/scripts/dashboard/tests/state.test.mjs",
         "harness/scripts/dashboard/tests/fixtures/**"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "buildState(root) возвращает задачи, волны и критический путь через tasks-core.graph, готовые задачи через ready, gate.json, хвост журнала, роли и модели из agents/*.md, worktree из git worktree list",
         "Агент считается молчащим, если задача IN_PROGRESS, а последний сигнал старше 10 минут; сигнал = событие, коммит в ветке или mtime изменённых файлов worktree",
@@ -198,7 +204,9 @@
         "Логика трекера не переписывается, только вызывается; фикстуры повторяют демо-данные макета",
         "Без журнала состояние собирается, события = пустой список с пометкой eventsMissing"
       ],
-      "evidence": [],
+      "evidence": [
+        "targeted tests green in the task worktree"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
