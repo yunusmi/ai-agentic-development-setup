@@ -183,6 +183,7 @@ flowchart TB
 | Учёт токенов | `scripts/harness/usage.mjs` | Расход по агентам, моделям, skills (только числа) |
 | QA-наборы (`--with-qa`) | `e2e/`, `qa/ios/`, `qa/android/` | Playwright по экранам, матрицы симуляторов и эмуляторов, смоук-тесты |
 | CI (`--with-ci`) | `.github/workflows/` | Тесты харнесса; AI-ревью по желанию (выключено) |
+| Дашборд (`--with-dashboard`) | `scripts/harness/dashboard/` | Локальная страница: агенты, задачи, gate, guard, расход токенов |
 
 ---
 
@@ -209,6 +210,7 @@ node ai-agentic-development-setup/bin/install.mjs --target /путь/к/ваше
 | `--force-roadmap` | Заменить и существующий `.claude/tasks/roadmap.json` |
 | `--with-ci` | Поставить `harness.yml` (тесты харнесса) и `claude-review.yml` (выключен) |
 | `--with-qa[=web,ios,android]` | Поставить стартовые наборы живого QA (все или перечисленные) |
+| `--with-dashboard` | Поставить локальный [дашборд](docs/dashboard.md) |
 | `--qa-dir <path>` | Куда положить веб-набор QA (относительный путь внутри цели) |
 | `--project-name`, `--integration-branch`, `--protected` | Заполнить `harness.config.json` |
 | `--help` | Все опции |
@@ -224,6 +226,21 @@ node --test .claude/hooks/tests/*.test.mjs scripts/harness/tests/*.test.mjs
 echo '{"tool_name":"Bash","tool_input":{"command":"cat .env"},"cwd":"'"$PWD"'","permission_mode":"default"}' \
   | CLAUDE_PROJECT_DIR="$PWD" node .claude/hooks/guard.mjs; echo "exit=$?"   # → exit=2, [G-SECRET]
 ```
+
+---
+
+## Дашборд: видно, чем заняты агенты
+
+![Обзор в дашборде на демо-данных](docs/dashboard-overview.png)
+
+Локальная страница одного проекта: кто работает и кто замолчал, что осталось, что требует вас, запуски gate, решения guard, владение файлами, расход токенов. Обновляется сама, тёмная и светлая темы, без npm-зависимостей. Интерфейс на русском.
+
+```bash
+npx github:yunusmi/ai-agentic-development-setup --with-dashboard
+node scripts/harness/dashboard/server.mjs --open   # http://127.0.0.1:4177
+```
+
+Сервер слушает только `127.0.0.1` и по умолчанию ничего не меняет. Модели, лимиты и проверки gate можно менять со страницы, только если вы сами запустили сервер с `--allow-writes` и вставили токен из своего терминала; к API настроек и токену guard агентов в командах shell не пускает. Не разрешайте агенту запускать сервер с `--allow-writes`: он увидит токен. Подробнее: [docs/dashboard.md](docs/dashboard.md).
 
 ---
 
@@ -245,10 +262,11 @@ echo '{"tool_name":"Bash","tool_input":{"command":"cat .env"},"cwd":"'"$PWD"'","
 | [docs/security-model.md](docs/security-model.md) | Модель угроз, все правила `G-*`, классы обходов |
 | [docs/quality-gate.md](docs/quality-gate.md) | Планирование gate, отпечаток, Stop-хук |
 | [docs/configuration.md](docs/configuration.md) | Все ключи конфига, приоритеты, settings.json |
+| [docs/dashboard.md](docs/dashboard.md) | Локальный дашборд: запуск, экраны, журнал событий, запись настроек |
 | [docs/limitations.md](docs/limitations.md) · [docs/faq.md](docs/faq.md) | Чего харнесс не делает · частые вопросы |
 | [docs/learning/](docs/learning/README.md) | Концепции, упражнения, вопросы к собеседованию, кейс |
 
-**Ограничения коротко:** guard — текстовая эвристика, а не песочница; worktree изолирует файлы, но не базы и порты; в режимах `auto`/`dontAsk` «спросить» превращается в «отказ»; Windows не входит в тестовую матрицу. Подробно: [docs/limitations.md](docs/limitations.md).
+**Ограничения коротко:** guard — текстовая эвристика, а не песочница; worktree изолирует файлы, но не базы и порты; в режимах `auto`/`dontAsk` «спросить» превращается в «отказ»; Windows проверяется только на одной версии Node. Подробно: [docs/limitations.md](docs/limitations.md).
 
 ## Автор
 

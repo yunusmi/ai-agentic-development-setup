@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Local dashboard (`scripts/harness/dashboard/server.mjs`, installed with `--with-dashboard`): overview, tasks, graph, timeline, files, gate, guard, usage, notifications, settings; live updates, search, dark and light themes. Listens on `127.0.0.1` only, read-only by default ([docs/dashboard.md](docs/dashboard.md)).
+- Settings can be saved from the dashboard only with `--allow-writes` and a token from the owner's terminal; new guard rule `G-DASHBOARD` denies the settings API and the token to agents in shell commands, and starting the write mode to subagents (the main session has to ask).
+- Event journal `.claude/state/events.jsonl`: guard denials and asks, gate runs, task changes, agent starts, stops and heartbeats. No command output and no contents passed to the file tools; command lines are masked by a heuristic.
+- `tasks.mjs ping <id> --agent <name> [--runner codex]`: a sign of life of an agent, the tracker is not changed.
+- Guard: the rules understand PowerShell cmdlets and Windows paths with backslashes. The shipped `settings.json` does not send calls of the `PowerShell` tool to the guard yet: its matcher lists only `Bash` and `Monitor` among the shells.
+- The harness and its tests work on Windows; CI runs them on `windows-latest` with Node 20.
+
 ## 0.1.0 - initial release
 
 - Safety guard (PreToolUse hook) with configurable policy: secret files, protected branches, production hosts and compose files, shared containers, reviewer isolation; fail-closed.
