@@ -16,6 +16,7 @@ const PKG_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const HARNESS = path.join(PKG_ROOT, 'harness');
 const TEST_HARNESS_SCRIPT =
   'node --test .claude/hooks/tests/*.test.mjs scripts/harness/tests/*.test.mjs';
+const DASHBOARD_DEST = path.join('scripts', 'harness', 'dashboard');
 const GITIGNORE_ENTRIES = ['.claude/state/', '.claude/settings.local.json'];
 const DEFAULT_PROTECTED = ['main', 'master', 'release/*'];
 const QA_PLATFORMS = ['web', 'ios', 'android'];
@@ -33,6 +34,7 @@ Options:
   --force-roadmap              also replace an existing .claude/tasks/roadmap.json that contains tasks (destroys its tasks)
   --dry-run                    print the plan, write nothing
   --with-ci                    also install .github/workflows/*
+  --with-dashboard             also install the local dashboard into scripts/harness/dashboard
   --with-qa[=web,ios,android]  also install QA starter kits (auto-detect when no list)
   --qa-dir <dir>               directory for the web QA kit (default: e2e)
   --project-name <name>        project name (default: target directory name)
@@ -46,7 +48,8 @@ Options:
 
 export function parseArgs(argv) {
   const opts = {
-    target: null, force: false, forceRoadmap: false, dryRun: false, withCi: false, withQa: false, qaList: null,
+    target: null, force: false, forceRoadmap: false, dryRun: false, withCi: false, withDashboard: false,
+    withQa: false, qaList: null,
     qaDir: 'e2e', projectName: null, integrationBranch: null, protectedBranches: null, help: false,
   };
   const valueFlags = {
@@ -69,6 +72,7 @@ export function parseArgs(argv) {
     else if (arg === '--force-roadmap') opts.forceRoadmap = true;
     else if (arg === '--dry-run') opts.dryRun = true;
     else if (arg === '--with-ci') opts.withCi = true;
+    else if (arg === '--with-dashboard') opts.withDashboard = true;
     else if (arg === '--with-qa') {
       opts.withQa = true;
       if (inline !== null) {
@@ -161,10 +165,12 @@ export function detectQaPlatforms(target) {
 // ---------- planning ----------
 
 // An action is { dest (relative), kind: 'copy'|'write', src?, content?, note? }.
-function planCopyTree(srcDir, destRel, actions) {
+// skipDir: name of a top-level subdirectory of srcDir to leave out.
+function planCopyTree(srcDir, destRel, actions, skipDir = null) {
   if (!fs.existsSync(srcDir)) return;
   for (const file of walk(srcDir)) {
     const rel = path.relative(srcDir, file);
+    if (skipDir && rel.startsWith(skipDir + path.sep)) continue;
     actions.push({ kind: 'copy', src: file, dest: path.join(destRel, rel) });
   }
 }
@@ -395,7 +401,16 @@ export function install(opts, log = console.log) {
     }
   }
 
-  planCopyTree(path.join(HARNESS, 'scripts'), path.join('scripts', 'harness'), actions);
+  planCopyTree(path.join(HARNESS, 'scripts'), path.join('scripts', 'harness'), actions, 'dashboard');
+
+  // The dashboard is opt-in. Its tests cover the package itself and are not installed.
+  if (opts.withDashboard) {
+    const src = path.join(HARNESS, 'scripts', 'dashboard');
+    if (!fs.existsSync(src)) throw new Error(`dashboard not found in this package: ${src}`);
+    planCopyTree(src, DASHBOARD_DEST, actions, 'tests');
+  } else if (fs.existsSync(path.join(target, DASHBOARD_DEST))) {
+    report.notes.push(`Existing ${DASHBOARD_DEST} was not touched; pass --with-dashboard to update it together with the harness scripts.`);
+  }
 
   // CLAUDE.md
   const claudeMd = path.join(HARNESS, 'CLAUDE.md');
@@ -429,6 +444,11 @@ export function install(opts, log = console.log) {
   for (const a of actions) assertSafeDest(target, a.dest);
   for (const f of ['package.json', '.gitignore', 'TASKS.md', 'CLAUDE.md']) assertSafeDest(target, f);
   applyActions(actions, target, opts, report);
+  // The dashboard imports the harness scripts next to it: kept older or edited copies may not match it.
+  const inDir = (file, dir) => file.startsWith(dir + path.sep);
+  if (opts.withDashboard && report.skipped.some((f) => inDir(f, path.join('scripts', 'harness')) && !inDir(f, DASHBOARD_DEST))) {
+    report.notes.push('Some harness scripts differ from this version and were kept. The dashboard imports them: if it does not start, merge the skipped files or re-run with --force.');
+  }
   renderTasksMd(target, st, opts, report);
   updatePackageJson(target, opts, report);
   updateGitignore(target, opts, report);
@@ -455,6 +475,7 @@ Next steps:
   3. Run the harness tests:  ${fs.existsSync(path.join(target, 'package.json')) ? 'npm run test:harness  (or: ' : ''}${TEST_HARNESS_SCRIPT}${fs.existsSync(path.join(target, 'package.json')) ? ')' : ''}
   4. Try the guard:  echo '{"tool_name":"Bash","tool_input":{"command":"git push origin main"}}' | node .claude/hooks/guard.mjs  (expect exit code 2)
   5. Fill in CLAUDE.md and read the docs: https://github.com/yunusmi/ai-agentic-development-setup`);
+    if (opts.withDashboard) log('  Dashboard installed: node scripts/harness/dashboard/server.mjs');
     for (const p of platforms) {
       const where = p === 'web' ? opts.qaDir : `qa/${p}`;
       log(`  QA kit "${p}" installed in ${where}/: read ${where}/README.md for setup.`);
