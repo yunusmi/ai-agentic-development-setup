@@ -647,12 +647,14 @@
         "harness/scripts/dashboard/public/palette/**",
         "harness/scripts/dashboard/tests/screen-palette.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "Задачи, агенты, экраны, действия; фильтр по вводу; стрелки и Enter",
         "Действия только копируют команды в буфер, ничего не запускают"
       ],
-      "evidence": [],
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
