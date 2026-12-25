@@ -112,6 +112,7 @@ addEventListener('keydown', (e) => {
   const action = hotkey({ ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey, code: e.code, key: e.key, inField: inField || palette.open || help.open });
   if (!action) return;
   e.preventDefault();
+  if (e.repeat || app.inert) return; // a held key, or the loading screen is on top
   if (action === 'palette') openPalette();
   else if (action === 'help') openHelp();
   else ctx.navigate(`#/${action}`);

@@ -19,6 +19,10 @@ test('routes: a screen, its parameter, unknown and broken addresses', () => {
   assert.equal(SCREENS.length, 10);
 });
 
+test('the header stays in place: space for the scrollbar is always reserved', () => {
+  assert.match(css, /html \{[^}]*scrollbar-gutter: stable/);
+});
+
 test('shortcuts: any keyboard layout, not inside fields, G expires', () => {
   let t = 0;
   const key = shortcuts(() => t), press = (code, o = {}) => key({ code, key: o.key ?? '', ...o });
