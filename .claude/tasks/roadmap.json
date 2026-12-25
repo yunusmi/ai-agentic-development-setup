@@ -722,12 +722,14 @@
         "harness/scripts/dashboard/tests/screen-settings.test.mjs",
         "harness/scripts/dashboard/public/styles.css"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "Модели по ролям, лимиты, проверки gate, безопасность только для чтения",
         "Ввод токена, diff перед сохранением, сообщение «применится с новой сессии»"
       ],
-      "evidence": [],
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,

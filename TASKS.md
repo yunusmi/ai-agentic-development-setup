@@ -30,7 +30,7 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-021 | Экран «Настройки» | frontend | D-020, D-007 | 🟡 IN_PROGRESS |  |  |
+| D-021 | Экран «Настройки» | frontend | D-020, D-007 | 🔍 IN_REVIEW | screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px |  |
 
 ## Phase 5 — Поставка
 
