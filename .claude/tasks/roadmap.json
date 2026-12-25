@@ -431,14 +431,16 @@
         "harness/scripts/dashboard/public/screens/graph.js",
         "harness/scripts/dashboard/tests/screen-graph.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "Задачи фазы со стрелками, волны, критический путь выделен",
         "Раскладка из graph(), без внешних библиотек; SVG с подписями доступен скринридеру",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
