@@ -400,7 +400,7 @@
         "harness/scripts/dashboard/public/screens/tasks.js",
         "harness/scripts/dashboard/tests/screen-tasks.test.mjs"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "Колонки по статусам, карточка задачи: owns, зависимости, приёмка, доказательства, попытки",
         "Смена статуса по SSE — карточка плавно переезжает",
@@ -411,8 +411,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:13:53.344Z"
     },
     {
       "id": "D-012",
