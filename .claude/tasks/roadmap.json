@@ -369,14 +369,16 @@
         "harness/scripts/dashboard/public/screens/overview.js",
         "harness/scripts/dashboard/tests/screen-overview.test.mjs"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "5 ключевых цифр, прогресс по фазам, «Требует тебя», агенты с пульсом, что осталось, лента событий",
         "Анимации как в макете, тост об отказе guard и блокере",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
