@@ -190,7 +190,7 @@
         "harness/scripts/dashboard/tests/state.test.mjs",
         "harness/scripts/dashboard/tests/fixtures/**"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "buildState(root) возвращает задачи, волны и критический путь через tasks-core.graph, готовые задачи через ready, gate.json, хвост журнала, роли и модели из agents/*.md, worktree из git worktree list",
         "Агент считается молчащим, если задача IN_PROGRESS, а последний сигнал старше 10 минут; сигнал = событие, коммит в ветке или mtime изменённых файлов worktree",
@@ -202,8 +202,8 @@
       "review": null,
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-25T09:28:23.839Z"
     },
     {
       "id": "D-006",
