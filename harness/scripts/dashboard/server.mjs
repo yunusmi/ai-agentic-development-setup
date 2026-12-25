@@ -1,13 +1,16 @@
 #!/usr/bin/env node
-// Local dashboard server: node scripts/harness/dashboard/server.mjs [--port 4177] [--open]
-// Listens on 127.0.0.1 only, read-only, no CORS. Serves public/, the project state and a live stream (SSE).
+// Local dashboard server: node scripts/harness/dashboard/server.mjs [--port 4177] [--open] [--allow-writes]
+// Listens on 127.0.0.1 only, no CORS. Serves public/, the project state and a live stream (SSE). Read-only, unless the owner
+// starts it with --allow-writes: then the settings can be saved with the token printed to the terminal.
 import http from 'node:http';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReadStream, lstatSync, statSync, watch } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { buildState } from './state.mjs';
+import { applySettings, previewSettings, SettingsError } from './settings.mjs';
 import { gitInfo } from '../lib/events.mjs';
 import { aggregate, slugOf } from '../usage.mjs';
 
@@ -19,7 +22,7 @@ const HEADERS = {
   'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
   'Cross-Origin-Resource-Policy': 'same-origin', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cache-Control': 'no-store',
 };
-const DEBOUNCE_MS = 150, POLL_MS = 2000, REFRESH_MS = 30000, USAGE_TTL_MS = 60000;
+const DEBOUNCE_MS = 150, POLL_MS = 2000, REFRESH_MS = 30000, USAGE_TTL_MS = 60000, MAX_BODY_BYTES = 16 * 1024;
 
 /** Absolute path of a file in public/, or null: no "..", no dot files, no symlinks anywhere on the way, regular files only. */
 export function staticFile(pathname, dir = PUBLIC) {
@@ -63,14 +66,30 @@ export function watchProject(root, onChange, { debounceMs = DEBOUNCE_MS, pollMs 
   return () => { clearInterval(poll); clearTimeout(timer); for (const w of watchers.values()) w.close(); };
 }
 
-/** Creates (does not start) the server. Resolves nothing outside root and public/. */
-export function createDashboard({ root, usageDir, watchOptions } = {}) {
+/** The JSON body of a request, at most MAX_BODY_BYTES. */
+async function readJsonBody(req) {
+  const large = () => new SettingsError(413, 'large', 'the request is too large');
+  if (Number(req.headers['content-length']) > MAX_BODY_BYTES) throw large();
+  const chunks = [];
+  let size = 0;
+  await new Promise((done, failed) => {
+    req.on('data', (c) => { size += c.length; if (size > MAX_BODY_BYTES) { chunks.length = 0; failed(large()); } else chunks.push(c); });
+    req.on('end', done).on('error', failed).on('close', () => failed(new SettingsError(400, 'invalid', 'the request was cut')));
+  });
+  try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))); } catch { throw new SettingsError(400, 'invalid', 'the body must be JSON'); }
+}
+
+/** Creates (does not start) the server. Resolves nothing outside root and public/. token is null without allowWrites. */
+export function createDashboard({ root, usageDir, watchOptions, allowWrites = false } = {}) {
+  const writable = allowWrites === true;
+  // Lives in this process only: never written to disk, sent to a client or put into an address.
+  const token = writable ? randomBytes(32).toString('hex') : null;
   const main = gitInfo(root)?.root ?? resolve(root);
   const transcripts = usageDir ?? join(homedir(), '.claude', 'projects', slugOf(main));
   const clients = new Set();
   let cached = null, stop = null, refresh = null, seen = null;
 
-  const state = () => (cached ??= buildState(main));
+  const state = () => (cached ??= { ...buildState(main), writable });
   const send = (res, event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   const key = (e) => JSON.stringify(e);
   const broadcast = () => {
@@ -97,6 +116,31 @@ export function createDashboard({ root, usageDir, watchOptions } = {}) {
   };
 
   const reply = (res, code, body, headers = {}) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', ...headers }); res.end(JSON.stringify(body)); };
+  const tokenMatches = (given) => {
+    const a = Buffer.from(String(given ?? '')), b = Buffer.from(token);
+    return a.length === b.length && timingSafeEqual(a, b);
+  };
+  /** POST /api/settings/preview (writes nothing) and /api/settings/apply. Access is checked before the body is read. */
+  const settings = async (req, res, apply) => {
+    try {
+      // Host is already known to be ours, so this is the exact origin of the page: other sites and other local ports are refused.
+      if (req.headers.origin !== `http://${req.headers.host}`) throw new SettingsError(403, 'origin', 'foreign origin');
+      if (!/^application\/json\s*(?:;\s*charset=utf-8\s*)?$/i.test(req.headers['content-type'] ?? '')) throw new SettingsError(415, 'type', 'Content-Type must be application/json');
+      if (!writable) throw new SettingsError(403, 'readonly', 'the server runs without --allow-writes');
+      if (!tokenMatches(req.headers['x-harness-token'])) throw new SettingsError(401, 'token', 'wrong token');
+      const body = await readJsonBody(req);
+      if (!apply) return reply(res, 200, previewSettings(main, body));
+      const saved = applySettings(main, body);
+      broadcast();
+      return reply(res, 200, saved);
+    } catch (e) {
+      const known = e instanceof SettingsError;
+      if (!known) console.error(`dashboard: ${e.message}`);
+      if (res.headersSent || res.destroyed) return res.destroy();
+      // The body may be unread: do not reuse the connection.
+      return reply(res, known ? e.status : 500, { error: known ? e.message : 'internal error', code: known ? e.code : 'failed' }, { Connection: 'close' });
+    }
+  };
   const handle = (req, res) => {
     for (const [k, v] of Object.entries(HEADERS)) res.setHeader(k, v);
     const { port } = server.address();
@@ -104,7 +148,7 @@ export function createDashboard({ root, usageDir, watchOptions } = {}) {
     if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) return reply(res, 421, { error: 'unknown host' });
     const url = new URL(req.url.startsWith('/') ? `http://127.0.0.1${req.url.replace(/^\/+/, '/')}` : 'http://127.0.0.1/%00');
     const path = url.pathname;
-    if (path.startsWith('/api/settings/') && req.method === 'POST') return reply(res, 501, { error: 'writing settings is not available' });
+    if (req.method === 'POST' && (path === '/api/settings/preview' || path === '/api/settings/apply')) return settings(req, res, path === '/api/settings/apply');
     if (req.method !== 'GET' && req.method !== 'HEAD') return reply(res, 405, { error: 'method not allowed' }, { Allow: 'GET, HEAD' });
     // Other sites cannot read the answers, but could keep the server busy.
     if (path.startsWith('/api/') && !['same-origin', 'none', undefined].includes(req.headers['sec-fetch-site'])) return reply(res, 403, { error: 'foreign origin' });
@@ -139,7 +183,7 @@ export function createDashboard({ root, usageDir, watchOptions } = {}) {
   });
 
   return {
-    server,
+    server, token,
     listen: (port = DEFAULT_PORT) => new Promise((done, failed) => {
       server.once('error', failed);
       server.listen(port, '127.0.0.1', () => {
@@ -160,7 +204,7 @@ export function createDashboard({ root, usageDir, watchOptions } = {}) {
 }
 
 export function parseArgs(argv) {
-  const o = { port: DEFAULT_PORT, open: false, help: false };
+  const o = { port: DEFAULT_PORT, open: false, allowWrites: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const [name, inline] = argv[i].split(/=(.*)/s);
     if (name === '--port') {
@@ -168,11 +212,17 @@ export function parseArgs(argv) {
       if (!/^\d{1,5}$/.test(v ?? '') || Number(v) < 1 || Number(v) > 65535) throw new Error('--port: a number from 1 to 65535 is expected');
       o.port = Number(v);
     } else if (argv[i] === '--open') o.open = true;
+    else if (argv[i] === '--allow-writes') o.allowWrites = true;
     else if (argv[i] === '-h' || argv[i] === '--help') o.help = true;
     else throw new Error(`Unknown argument: ${argv[i]}`);
   }
   return o;
 }
+
+/** token is null in the read-only mode. */
+export const startupMessage = (url, token) => (token
+  ? `Dashboard: ${url} (settings can be changed, Ctrl+C to stop)\nToken for saving settings: ${token}\nPaste it on the settings screen. It works until this server stops; do not give it to agents.`
+  : `Dashboard: ${url} (read-only, Ctrl+C to stop)`);
 
 function openBrowser(url) {
   const [cmd, args] = process.platform === 'win32' ? ['explorer.exe', [url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
@@ -182,14 +232,14 @@ function openBrowser(url) {
 async function main() {
   let o;
   try { o = parseArgs(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(2); }
-  if (o.help) { console.log(`server.mjs [--port ${DEFAULT_PORT}] [--open]`); return; }
-  const dash = createDashboard({ root: process.cwd() });
+  if (o.help) { console.log(`server.mjs [--port ${DEFAULT_PORT}] [--open] [--allow-writes]`); return; }
+  const dash = createDashboard({ root: process.cwd(), allowWrites: o.allowWrites });
   try { await dash.listen(o.port); } catch (e) {
     console.error(e.code === 'EADDRINUSE' ? `Port ${o.port} is already in use: stop the other server or pass --port <number>` : `Cannot start the dashboard: ${e.message}`);
     process.exit(1);
   }
   const url = `http://127.0.0.1:${o.port}/`;
-  console.log(`Dashboard: ${url} (read-only, Ctrl+C to stop)`);
+  console.log(startupMessage(url, dash.token));
   if (o.open) openBrowser(url);
 }
 

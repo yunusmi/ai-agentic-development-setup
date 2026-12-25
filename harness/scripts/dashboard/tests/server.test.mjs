@@ -7,7 +7,7 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createDashboard, parseArgs, staticFile, watchProject } from '../server.mjs';
+import { createDashboard, parseArgs, startupMessage, staticFile, watchProject } from '../server.mjs';
 import { makeDemo } from './fixtures/demo.mjs';
 
 const SERVER = fileURLToPath(new URL('../server.mjs', import.meta.url));
@@ -117,8 +117,12 @@ test('static files: only public/, traversal and symlinks are refused', async (t)
   assert.equal(staticFile('/dir/secret.js', pub), null);
 });
 
-test('settings are not writable yet, other methods are refused', async () => {
-  for (const p of ['/api/settings/preview', '/api/settings/apply']) assert.equal((await request(p, { method: 'POST', body: '{}' })).status, 501);
+test('settings cannot be saved by default, other methods are refused', async () => {
+  assert.equal((await request('/api/state')).json().writable, false);
+  const headers = { Origin: `http://127.0.0.1:${port}`, 'Content-Type': 'application/json' };
+  const apply = await request('/api/settings/apply', { method: 'POST', headers, body: '{}' });
+  assert.deepEqual([apply.status, apply.json().code, dash.token], [403, 'readonly', null]);
+  assert.equal((await request('/api/settings/other', { method: 'POST', headers, body: '{}' })).status, 405);
   for (const method of ['POST', 'PUT', 'DELETE', 'OPTIONS']) assert.equal((await request('/api/state', { method })).status, 405, method);
 });
 
@@ -170,10 +174,13 @@ test('watchProject: a burst of writes is one update; polling alone is enough; no
 });
 
 test('CLI: arguments and a busy port', () => {
-  assert.deepEqual(parseArgs([]), { port: 4177, open: false, help: false });
-  assert.deepEqual(parseArgs(['--port', '5000', '--open']), { port: 5000, open: true, help: false });
+  assert.deepEqual(parseArgs([]), { port: 4177, open: false, allowWrites: false, help: false });
+  assert.deepEqual(parseArgs(['--port', '5000', '--open']), { port: 5000, open: true, allowWrites: false, help: false });
+  assert.equal(parseArgs(['--allow-writes']).allowWrites, true);
+  assert.match(startupMessage('http://x/', null), /read-only/);
+  assert.match(startupMessage('http://x/', 'abc'), /settings can be changed.*\n.*abc/);
   assert.equal(parseArgs(['--port=5001']).port, 5001);
-  for (const bad of [['--port'], ['--port', 'x'], ['--port', '0'], ['--port', '70000'], ['--host', '0.0.0.0']]) assert.throws(() => parseArgs(bad), undefined, bad.join(' '));
+  for (const bad of [['--port'], ['--port', 'x'], ['--port', '0'], ['--port', '70000'], ['--host', '0.0.0.0'], ['--allow-writes=1']]) assert.throws(() => parseArgs(bad), undefined, bad.join(' '));
   const r = spawnSync(process.execPath, [SERVER, '--port', String(port)], { cwd: dir, encoding: 'utf8', timeout: 10000 });
   assert.equal(r.status, 1);
   assert.match(r.stderr, new RegExp(`Port ${port} is already in use`));
