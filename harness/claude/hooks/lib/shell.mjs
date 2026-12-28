@@ -544,7 +544,7 @@ const PS_MAX_DEPTH = 24;
 // Words generated from products (paths x -Include, `$_` x items): more is a denial, so the guard never runs out of time.
 const PS_MAX_GENERATED = 5000;
 // Characters parsed again inside brackets and blocks: deep nesting around a long text is a denial too.
-const PS_MAX_NESTED = 400000;
+const PS_MAX_NESTED = 200000;
 const PS_MAX_CHAIN = 300; // calls in one `a.b().c()` chain
 const SQ = new Set(["'", '\u2018', '\u2019', '\u201a', '\u201b']);
 const DQ = new Set(['"', '\u201c', '\u201d', '\u201e']);
@@ -1146,6 +1146,7 @@ const PS_SPEC = {
   'invoke-expression': { v: ['command'], s: [], pos: ['command'] },
 };
 PS_SPEC['invoke-restmethod'] = PS_SPEC['invoke-webrequest'];
+const PS_ARCHIVE = { v: ['path', 'destinationpath', 'compressionlevel'], s: ['update', 'force', 'passthru'], pos: ['path', 'destinationpath'] };
 const PS_PARAM_ALIASES = { literalpath: 'path', lp: 'path', pspath: 'path', filepath: 'path', head: 'totalcount', first: 'totalcount', last: 'tail',
   ea: 'erroraction', wa: 'warningaction', ev: 'errorvariable', ov: 'outvariable', args: 'argumentlist', target: 'value', ad: 'directory', af: 'file' };
 const PS_COMMON_V = ['erroraction', 'warningaction', 'informationaction', 'errorvariable', 'warningvariable', 'outvariable', 'outbuffer', 'pipelinevariable'];
@@ -1279,7 +1280,7 @@ function translatePs(words, up, piped, flags) {
       return translatePsCall({ name: `$_.${free[0].value}`, args: free.slice(1).flatMap((w) => w.parts), files: up && !up.text ? up.paths : [], keep: true, filtered: up?.filtered });
   }
   // `% FullName`: one property of every item; for the next command it is still the same file.
-  if (name === 'foreach-object' && up && !up.text && args.length === 1 && /^\w+$/.test(args[0].value) && !args[0].group) return { argv: ['echo', args[0].value], up };
+  if (name === 'foreach-object' && up && !up.text && args.length && args.length < 3 && /^\w+$/.test(args.at(-1).value) && !args.at(-1).group && (args.length === 1 || /^m/.test(psParam(args[0])?.[0] ?? ''))) return { argv: ['echo', args.at(-1).value], up };
   if (name === 'mkdir') return { argv: ['mkdir', ...all.filter((x) => !/^-\w+$/.test(x))] };
   if (name === 'get-location') return { argv: ['pwd'], lit: ['$PWD'] };
   if (name === 'pop-location') return { argv: ['popd'] };
@@ -1306,8 +1307,7 @@ function translatePs(words, up, piped, flags) {
         for (const target of args[i + 1]?.parts ?? []) redirects.push({ op: '>', fd: null, target: psTarget(target) });
     });
     // `Expand-Archive a.zip dir`, `Compress-Archive a b.zip`: the second name is written.
-    const free = args.filter((w, i) => !psParam(w) && !(i && psParam(args[i - 1])));
-    if (/^(expand|compress)-archive$/.test(name) && free.length > 1) for (const target of free[1].parts) redirects.push({ op: '>', fd: null, target: psTarget(target) });
+    if (/^(expand|compress)-archive$/.test(name)) for (const target of psBind(args, PS_ARCHIVE).get('destinationpath')) redirects.push({ op: '>', fd: null, target: psTarget(target) });
     return { argv: [name, ...all], redirects };
   }
 
@@ -1410,14 +1410,14 @@ const PS_SAFE_TYPES = /^\[(system\.)?(uri|version|enum|random|bitconverter|objec
 // Methods that change or open the file they belong to.
 const PS_FILE_METHODS = /^(delete|open\w*|moveto|copyto|createtext|appendtext|replace|encrypt|decrypt)$/i;
 // Methods that only read what their arguments name.
-const PS_READ_METHODS = /^(load|read|get|import|parse|exists|test|query|select|find|has|is|format|new$|add$|append$|write(line|host)?$)\w*/i;
+const PS_READ_METHODS = /^(?!\w*(?:save|write))(load|read|get|import|parse|exists|test|query|select|find|has|is|format|new$)/i;
 // Methods that run a program or code.
 const PS_RUN_METHODS = /^((begin)?invoke\w*|start|run|exec\w*|shellexecute\w*|add(script|command)|newscriptblock|createinstance|load(file|from|withpartialname))$/i;
 
 /** .NET calls: `[IO.File]::WriteAllText(path, ...)`, `(Get-Item x).Delete()`. `files` — what the object is, when it is known. */
 function translatePsCall({ name, args, files = [], keep = false, filtered = false, computed = false }) {
   const io = /^\[(?:system\.)?io\.(file|directory|streamwriter|streamreader|filestream|fileinfo|directoryinfo)\]::(\w+)$/i.exec(name);
-  const paths = args.map(psPath);
+  const paths = args.map((x) => psPath(x.replace(/^(\[[\w.]{1,60}\])+(?=.)/, '')));
   // An unknown call: the words are checked like the arguments of any program, together they keep `name, value` pairs.
   const words = [...files, ...args, ...(args.length > 1 ? [args.join(',')] : [])];
   const method = /(?:::|\.)(\w+)$/.exec(name.slice(-80))?.[1] ?? '';
@@ -1460,16 +1460,20 @@ function translatePsCall({ name, args, files = [], keep = false, filtered = fals
   if (/\.(upload\w+|(post|put|patch|delete)async)$/i.test(name)) return { argv: ['curl', '-X', 'POST', ...words] };
   if (/\.(moveto|copyto)$/i.test(name)) return { argv: [/moveto$/i.test(name) ? 'mv' : 'cp', ...on, ...paths.slice(0, 1)] };
   if (PS_TEXT_METHODS.test(method) && name.includes('.') && !name.includes('::') && !(files.length && /^(replace|foreach|where)$/i.test(method) && args.length)) return { argv: ['echo', ...args] };
-  if (/^(delete|remove|unlink|rmdir)\w*$/i.test(method) && args.length) return { argv: ['rm', '-r', ...paths], reads: paths };
+  if (/^move\w+$/i.test(method) && args.length > 1) return { argv: ['mv', ...paths], reads: paths };
+  if (/^(delete\w*|unlink|rmdir|remove(file|folder|dir\w*|item|tree))$/i.test(method) && args.length) return { argv: ['rm', '-r', ...paths], reads: paths };
   return unknown;
 }
+
+// Only the real switches of `start`: `/c/x/.env` is a path.
+const CMD_START_SWITCH = /^\/(b|i|w|wait|min|max|separate|shared|low|normal|high|realtime|abovenormal|belownormal)$/i;
 
 /** Translates `cmd /c` built-ins. */
 function translateCmd(words) {
   // `call` and `start /b` run what follows them. A loop, not a recursion: there may be thousands of them.
   const values = words.map((w) => w.value);
   let at = 0;
-  while (at < values.length && (/^@?(call|start)(\.exe)?$/i.test(values[at]) || (at > 0 && (!values[at] || /^\/[a-z]/i.test(values[at]))))) at += 1;
+  while (at < values.length && (/^@?(call|start)(\.exe)?$/i.test(values[at]) || (at > 0 && (!values[at] || CMD_START_SWITCH.test(values[at]))))) at += 1;
   if (at === values.length) return { argv: [values[0]] };
   const [head, ...rest] = values.slice(at);
   // `rd/s/q`, `/s/q`: switches may be glued together.
@@ -1519,10 +1523,12 @@ function buildPs(tokens, pipedFrom, up, ctx) {
   let assigned = null;
   let source = null; // the keyword of `switch -File x`
   let pending = null;
+  let left = '';
   for (const t of tokens) {
     if (t.type === 'word') {
       segs.push(...t.segs);
       for (const c of t.calls) {
+        if (c.args.length > 1 && !psSpend(ctx.flags, c.args.length)) break;
         const translated = translatePsCall(c);
         segs.push(rawSegment(translated, false), ...psReads(translated.reads ?? []));
       }
@@ -1537,6 +1543,7 @@ function buildPs(tokens, pipedFrom, up, ctx) {
     else if (t.type === 'call') call = true;
     else if (t.type === 'assign') {
       assigned = words[words.length - 1]?.value ?? '';
+      left = words.map((x) => [x.value, ...x.calls.flatMap((c) => c.args)].join(' ')).join(' ');
       const file = psDriveVar(assigned);
       if (file !== null) redirects.push({ op: '>', fd: null, target: file });
       words = [];
@@ -1547,6 +1554,8 @@ function buildPs(tokens, pipedFrom, up, ctx) {
       source = words[0].value.toLowerCase();
       words = words.slice(/^(function|filter)$/i.test(words[0].value) ? 2 : 1);
     }
+  // `if ($env:API_KEY) { ... }` compares the value, it does not print it.
+  if (/^(if|elseif|while|until)$/.test(source ?? '')) for (let i = segs.length - 1; i >= 0; i -= 1) if (segs[i].shown) segs.splice(i, 1);
   // `switch -File x { ... }` reads the file line by line.
   if (source === 'switch' && words.some((x) => /^f/.test(psParam(x)?.[0] ?? '')))
     segs.push(rawSegment({ argv: ['cat', ...words.flatMap((x) => (psParam(x) ? [psParam(x)[1] ?? ''] : x.parts)).filter(Boolean).map(psPath)] }, false));
@@ -1566,7 +1575,7 @@ function buildPs(tokens, pipedFrom, up, ctx) {
     // Without `&` a string, a variable, a group or a number is an expression, not a command.
     const expression = !call && (w.quoted || w.group || w.item || /^([$@[!+-]|\d+(\.|$))/.test(w.value));
     if (ctx.cmd) res = translateCmd(words);
-    else if (!expression) res = translatePs(words, pipedFrom ? up : null, pipedFrom, ctx.flags);
+    else if (!expression) res = !psSpend(ctx.flags, words.reduce((n, x) => n + (x.parts.length > 1 ? x.parts.length : 0), 0)) ? { argv: [] } : translatePs(words, pipedFrom ? up : null, pipedFrom, ctx.flags);
     else {
       const concat = words.length > 1 && words.length % 2 === 1 && words.every((x, i) => i % 2 === 0 || (x.value === '+' && !x.quoted));
       const single = words.length === 1 && !w.calls.length;
@@ -1579,10 +1588,10 @@ function buildPs(tokens, pipedFrom, up, ctx) {
     }
     found = res.up?.paths ?? null;
     // `$r.Headers['name'] = value`: the name is on the left side.
-    if (assigned && /[^\w$:.{}]/.test(assigned.replace(/^(\[[\w.[\],]*\]\s*)+/, ''))) segs.push(rawSegment({ argv: ['ps-call', `${assigned} = ${words.map((x) => x.value).join(' ')}`] }, false));
+    if (/[^\w$:.{}]/.test(left.replace(/^(\[[\w.[\],]*\]\s*)+/, ''))) segs.push(rawSegment({ argv: ['ps-call', `${left} = ${words.map((x) => x.value).join(' ')}`] }, false));
     // The value of a variable whose name says "secret" would be printed.
-    const shown = assigned === null && words.length === 1 && !w.quoted ? /^\$\{?env:(\w*(?:key|token|secret|passw|pwd|credential)\w*)\}?$/i.exec(w.value)?.[1] : undefined;
-    if (shown) segs.push(rawSegment({ argv: ['printenv', shown] }, false));
+    const shown = expression && assigned === null && (words.length === 1 || words[1].value === '+') ? /^\$\{?env:(\w{0,80}(?:key|token|secret|pass|passwd|password|pwd|credentials?|auth)s?\d{0,4}(?:_\w{0,80})?)(?!\w)/i.exec(w.value)?.[1] : undefined;
+    if (shown) segs.push({ ...rawSegment({ argv: ['printenv', shown] }, false), shown: true });
     const env = assigned === null ? undefined : /\$\{?env:(\w*)\}?$/i.exec(assigned)?.[1];
     if (env !== undefined) {
       if (!expression) segs.push(rawSegment(res, pipedFrom));
