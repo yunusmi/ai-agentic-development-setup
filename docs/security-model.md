@@ -64,7 +64,7 @@ The guard reads one JSON object on stdin (`tool_name`, `tool_input`, `cwd`, `per
 | `G-CONNECTOR` | Calls to external connector tools (mail, calendar, drive, docs and similar MCP connectors) | deny | an MCP mail-send call |
 | `G-INSTALL` | Installing system tools or global packages (`brew`, `apt`, `npm -g`, `corepack enable`) | ask | `brew install redis` |
 | `G-WORKTREE` | Writing or running git inside **another** agent's worktree | deny for subagents, ask for the main session | a subagent editing a sibling worktree |
-| `G-REVIEWER` | Reviewer: Bash outside a read-only allowlist, redirects, `--fix`, `-u`, `node -e`, any Edit/Write | deny | reviewer running `node -e ...` |
+| `G-REVIEWER` | Reviewer: shell commands (Bash, PowerShell) outside a read-only allowlist, redirects, `--fix`, `-u`, `node -e`, any Edit/Write | deny | reviewer running `node -e ...` |
 | `G-DASHBOARD` | Requests to the dashboard API that saves settings, any use of its token header; starting the dashboard server with `--allow-writes` | In shell commands (Bash, PowerShell, Monitor). API and token: deny for every agent; starting: deny for subagents, ask in the main session | `node scripts/harness/dashboard/server.mjs --allow-writes` |
 | `G-FAIL` | Invalid JSON, missing command text, nesting too deep, any internal exception, bad config | deny | `{not json` |
 
@@ -76,7 +76,7 @@ Normal development is not blocked: `git status`, `git commit`, package-manager t
 flowchart TD
   S["PreToolUse: JSON on stdin"] --> P{"Valid JSON with tool_name?"}
   P -- "no" --> F["deny G-FAIL, exit 2"]
-  P -- "yes" --> E["evaluate: Bash by segments, file tools by path"]
+  P -- "yes" --> E["evaluate: shell commands by segments, file tools by path"]
   E -- "exception" --> F
   E --> R{"strictest decision among rules"}
   R -- "deny" --> D["stderr: blocked by guard [G-*], exit 2"]
@@ -105,7 +105,7 @@ The **gate's Stop hook is the opposite on purpose**: it fails open on its own in
 Two independent locks, both [TECH]:
 
 1. The agent file lists `tools: Read, Grep, Glob, Bash` and `disallowedTools: Edit, Write, NotebookEdit`. The platform removes editing tools.
-2. `G-REVIEWER` (keyed on `agents.reviewerType`) restricts Bash to an allowlist: `git diff/log/show/status`, `rg`/`grep`/`cat`/`ls`, the project's lint/typecheck/test commands, `node --test`, and read-only tracker commands. Redirects, `--fix`, `-u`, `sort -o`, `git -c` and `node -e` are rejected.
+2. `G-REVIEWER` (keyed on `agents.reviewerType`) restricts shell commands (Bash and PowerShell) to an allowlist: `git diff/log/show/status`, `rg`/`grep`/`cat`/`ls`, the project's lint/typecheck/test commands, `node --test`, and read-only tracker commands. Redirects, `--fix`, `-u`, `sort -o`, `git -c` and `node -e` are rejected.
 
 The reviewer gets the diff as **data**; it has a fresh context, so it did not see how the code was written. Caveat: reviewer and implementer are the same model family, so blind spots can correlate. Mitigate with a different model tier for review, security-specific review for risky changes, and CI checks.
 

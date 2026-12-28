@@ -6,7 +6,7 @@
 - Settings can be saved from the dashboard only with `--allow-writes` and a token from the owner's terminal; new guard rule `G-DASHBOARD` denies the settings API and the token to agents in shell commands, and starting the write mode to subagents (the main session has to ask).
 - Event journal `.claude/state/events.jsonl`: guard denials and asks, gate runs, task changes, agent starts, stops and heartbeats. No command output and no contents passed to the file tools; command lines are masked by a heuristic.
 - `tasks.mjs ping <id> --agent <name> [--runner codex]`: a sign of life of an agent, the tracker is not changed.
-- Guard: calls of the `PowerShell` tool are checked too (new in the matcher of `settings.json`); the rules understand PowerShell cmdlets and Windows paths with backslashes. The installer keeps an existing `.claude/settings.json`: take the new matcher from `.claude/settings.harness.json`, which it writes next to it.
+- Guard: calls of the `PowerShell` tool are checked too (new in the matcher of `settings.json`); the rules understand PowerShell cmdlets and Windows paths with backslashes. **When upgrading, check the matcher in your `.claude/settings.json`.** Without `--force` the installer keeps a differing `.claude/settings.json` and writes the shipped version to `.claude/settings.harness.json`, but only if that file does not exist yet: delete an old one before the upgrade.
 - The harness and its tests work on Windows; CI runs them on `windows-latest` with Node 20.
 
 ## 0.1.0 - initial release
