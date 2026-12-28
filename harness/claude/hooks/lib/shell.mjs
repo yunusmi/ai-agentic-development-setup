@@ -543,6 +543,8 @@ const POWERSHELLS = new Set(['powershell', 'pwsh']);
 const PS_MAX_DEPTH = 24;
 // Words generated from products (paths x -Include, `$_` x items): more is a denial, so the guard never runs out of time.
 const PS_MAX_GENERATED = 5000;
+// Characters parsed again inside brackets and blocks: deep nesting around a long text is a denial too.
+const PS_MAX_NESTED = 400000;
 const PS_MAX_CHAIN = 300; // calls in one `a.b().c()` chain
 const SQ = new Set(["'", '\u2018', '\u2019', '\u201a', '\u201b']);
 const DQ = new Set(['"', '\u201c', '\u201d', '\u201e']);
@@ -630,6 +632,9 @@ function psSpend(flags, n) {
 
 /** The file behind `${C:path}` (a variable of a file drive), null for a usual variable. */
 function psDriveVar(word) {
+  // `${Microsoft.PowerShell.Core\FileSystem::C:\x}`: the provider is named, the rest is a path.
+  const direct = /^\$\{(?:[\w.]{1,60}\\)?FileSystem::([^}]*)\}$/i.exec(word)?.[1];
+  if (direct !== undefined) return direct.replace(/`(.)/g, '$1');
   const m = /^\$\{([\w.]{1,60}):([^}]*)\}$/.exec(word);
   if (!m || /^(env|global|local|script|private|using|variable|function|alias|workflow)$/i.test(m[1])) return null;
   const rest = m[2].replace(/`(.)/g, '$1');
@@ -1273,6 +1278,8 @@ function translatePs(words, up, piped, flags) {
     if (free.length && PS_FILE_METHODS.test(free[0].value) && !free[0].group && psSpend(flags, up?.paths.length ?? 0))
       return translatePsCall({ name: `$_.${free[0].value}`, args: free.slice(1).flatMap((w) => w.parts), files: up && !up.text ? up.paths : [], keep: true, filtered: up?.filtered });
   }
+  // `% FullName`: one property of every item; for the next command it is still the same file.
+  if (name === 'foreach-object' && up && !up.text && args.length === 1 && /^\w+$/.test(args[0].value) && !args[0].group) return { argv: ['echo', args[0].value], up };
   if (name === 'mkdir') return { argv: ['mkdir', ...all.filter((x) => !/^-\w+$/.test(x))] };
   if (name === 'get-location') return { argv: ['pwd'], lit: ['$PWD'] };
   if (name === 'pop-location') return { argv: ['popd'] };
@@ -1298,6 +1305,9 @@ function translatePs(words, up, piped, flags) {
       if (/^(outfile|filepath|destination|destinationpath|outputpath)$/.test(psParam(w)?.[0] ?? ''))
         for (const target of args[i + 1]?.parts ?? []) redirects.push({ op: '>', fd: null, target: psTarget(target) });
     });
+    // `Expand-Archive a.zip dir`, `Compress-Archive a b.zip`: the second name is written.
+    const free = args.filter((w, i) => !psParam(w) && !(i && psParam(args[i - 1])));
+    if (/^(expand|compress)-archive$/.test(name) && free.length > 1) for (const target of free[1].parts) redirects.push({ op: '>', fd: null, target: psTarget(target) });
     return { argv: [name, ...all], redirects };
   }
 
@@ -1396,9 +1406,11 @@ const PS_TEXT_TYPES = /^\[(system\.)?(string|regex|math|convert|guid|datetime|ti
 // Methods that only work with text, numbers, dates and collections.
 const PS_TEXT_METHODS = /^(split|replace|trim(start|end)?|contains(key|value)?|startswith|endswith|(last)?indexof(any)?|substring|pad(left|right)|to(string|char\w*|array|list|lower\w*|upper\w*|u?int\d*|double|decimal|boolean|shortdatestring|(local|universal)time)|equals|gettype|compareto|insert|remove|removeat|join|match(es)?|ismatch|getenumerator|gethashcode|add(days|hours|minutes|seconds|months|years)|clone|get(string|bytes)|foreach|where)$/i;
 // Types whose static methods only compute; a call to any other type may run a program, so it asks.
-const PS_SAFE_TYPES = /^\[(system\.)?(uri|version|enum|random|bitconverter|object|byte|decimal|float|single|datetimeoffset|environment|xml(\.[\w.]+)?|collections\.[\w.]+|linq\.[\w.]+|text\.[\w.]+|globalization\.[\w.]+|security\.(cryptography|principal)\.[\w.]+|diagnostics\.(stopwatch|fileversioninfo)|threading\.(thread|tasks\.task)|net\.(dns|ipaddress|webutility|webrequest|servicepointmanager)|web\.httputility|io\.[\w.]+|runtime\.interopservices\.runtimeinformation)(\[\])?\]::/i;
+const PS_SAFE_TYPES = /^\[(system\.)?(uri|version|enum|random|bitconverter|object|byte|decimal|float|single|datetimeoffset|environment|xml(\.[\w.]+)?|collections\.[\w.]+|linq\.[\w.]+|text\.[\w.]+|globalization\.[\w.]+|security\.(cryptography|principal)\.[\w.]+|diagnostics\.(stopwatch|fileversioninfo)|threading\.(thread|tasks\.task)|numerics\.biginteger|bigint|ipaddress|drawing\.[\w.]+|management\.automation\.(psparser|language\.parser)|net\.(dns|ipaddress|webutility|webrequest|servicepointmanager)|web\.httputility|io\.[\w.]+|runtime\.interopservices\.runtimeinformation)(\[\])?\]::/i;
 // Methods that change or open the file they belong to.
 const PS_FILE_METHODS = /^(delete|open\w*|moveto|copyto|createtext|appendtext|replace|encrypt|decrypt)$/i;
+// Methods that only read what their arguments name.
+const PS_READ_METHODS = /^(load|read|get|import|parse|exists|test|query|select|find|has|is|format|new$|add$|append$|write(line|host)?$)\w*/i;
 // Methods that run a program or code.
 const PS_RUN_METHODS = /^((begin)?invoke\w*|start|run|exec\w*|shellexecute\w*|add(script|command)|newscriptblock|createinstance|load(file|from|withpartialname))$/i;
 
@@ -1408,7 +1420,10 @@ function translatePsCall({ name, args, files = [], keep = false, filtered = fals
   const paths = args.map(psPath);
   // An unknown call: the words are checked like the arguments of any program, together they keep `name, value` pairs.
   const words = [...files, ...args, ...(args.length > 1 ? [args.join(',')] : [])];
-  const unknown = { argv: ['ps-call', ...words] };
+  const method = /(?:::|\.)(\w+)$/.exec(name.slice(-80))?.[1] ?? '';
+  // It is not known what the call does with its arguments, so they count as read and, unless the name says "read", as written.
+  const written = PS_READ_METHODS.test(method) ? [] : paths.filter((x) => x && x.length <= 1000 && !/[\r\n]/.test(x));
+  const unknown = { argv: ['ps-call', ...words], redirects: written.map((target) => ({ op: '>', fd: null, target: psTarget(target) })) };
   if (io) {
     const m = io[2].toLowerCase();
     const dir = io[1].toLowerCase().startsWith('directory');
@@ -1427,7 +1442,6 @@ function translatePsCall({ name, args, files = [], keep = false, filtered = fals
   }
   if (/^\[(system\.management\.automation\.)?scriptblock\]::create$/i.test(name)) return { argv: [], evalUsed: true, scripts: args };
   if (PS_TEXT_TYPES.test(name) && !computed) return { argv: ['echo', ...args] };
-  const method = /(?:::|\.)(\w+)$/.exec(name.slice(-80))?.[1] ?? '';
   if (computed) return { ...unknown, evalUsed: true };
   if ((/process\]::start$/i.test(name) || /^shellexecute/i.test(method)) && args.length)
     return { argv: [args[0], ...args.slice(1).flatMap((x) => x.split(/\s+/)).filter(Boolean)], evalUsed: true };
@@ -1442,16 +1456,22 @@ function translatePsCall({ name, args, files = [], keep = false, filtered = fals
   if (/\.delete$/i.test(name)) return { argv: ['rm', '-r', ...(keep ? ['$_'] : []), ...(filtered ? [] : on)], reads: filtered ? on : [] };
   if (/\.open(text|read)?$/i.test(name)) return { argv: ['cat', ...on] };
   if (files.length && /^(createtext|appendtext|openwrite)$/i.test(method)) return psWrite(files);
-  if (/\.downloadfile(async)?$/i.test(name)) return { argv: ['curl', ...args.slice(0, 1), '-o', psTarget(args[1] ?? '')] };
+  if (/\.downloadfile\w*$/i.test(name)) return { argv: ['curl', ...args.slice(0, 1), '-o', psTarget(args[1] ?? '')] };
   if (/\.(upload\w+|(post|put|patch|delete)async)$/i.test(name)) return { argv: ['curl', '-X', 'POST', ...words] };
   if (/\.(moveto|copyto)$/i.test(name)) return { argv: [/moveto$/i.test(name) ? 'mv' : 'cp', ...on, ...paths.slice(0, 1)] };
   if (PS_TEXT_METHODS.test(method) && name.includes('.') && !name.includes('::') && !(files.length && /^(replace|foreach|where)$/i.test(method) && args.length)) return { argv: ['echo', ...args] };
+  if (/^(delete|remove|unlink|rmdir)\w*$/i.test(method) && args.length) return { argv: ['rm', '-r', ...paths], reads: paths };
   return unknown;
 }
 
 /** Translates `cmd /c` built-ins. */
 function translateCmd(words) {
-  const [head, ...rest] = words.map((w) => w.value);
+  // `call` and `start /b` run what follows them. A loop, not a recursion: there may be thousands of them.
+  const values = words.map((w) => w.value);
+  let at = 0;
+  while (at < values.length && (/^@?(call|start)(\.exe)?$/i.test(values[at]) || (at > 0 && (!values[at] || /^\/[a-z]/i.test(values[at]))))) at += 1;
+  if (at === values.length) return { argv: [values[0]] };
+  const [head, ...rest] = values.slice(at);
   // `rd/s/q`, `/s/q`: switches may be glued together.
   const name = base(head.split('/')[0] || head).replace(/^@/, '');
   const isSwitch = (x) => /^(\/-?[a-z?]{1,2}(:[\w-]*)?)+$/i.test(x);
@@ -1470,7 +1490,6 @@ function translateCmd(words) {
   if (name === 'dir') return { argv: ['ls', ...files] };
   if (name === 'mklink') return { argv: ['ln', '-s', ...files] };
   if (name === 'cd' || name === 'chdir' || name === 'pushd') return { argv: ['cd', ...files] };
-  if (name === 'call' || name === 'start') return files.length ? translateCmd(files.filter(Boolean).map((value) => ({ value }))) : { argv: [name] };
   if (name === 'set') return { argv: !files.length ? ['set'] : files[0].includes('=') ? ['export', files.join(' ')] : ['printenv', files[0]] };
   return { argv: [head, ...rest] };
 }
@@ -1559,6 +1578,11 @@ function buildPs(tokens, pipedFrom, up, ctx) {
       res = { argv: [known ? 'echo' : 'ps-call', ...words.map((x) => x.value)], lit, up: single && w.up ? w.up : lit ? { paths: lit, text: true } : null };
     }
     found = res.up?.paths ?? null;
+    // `$r.Headers['name'] = value`: the name is on the left side.
+    if (assigned && /[^\w$:.{}]/.test(assigned.replace(/^(\[[\w.[\],]*\]\s*)+/, ''))) segs.push(rawSegment({ argv: ['ps-call', `${assigned} = ${words.map((x) => x.value).join(' ')}`] }, false));
+    // The value of a variable whose name says "secret" would be printed.
+    const shown = assigned === null && words.length === 1 && !w.quoted ? /^\$\{?env:(\w*(?:key|token|secret|passw|pwd|credential)\w*)\}?$/i.exec(w.value)?.[1] : undefined;
+    if (shown) segs.push(rawSegment({ argv: ['printenv', shown] }, false));
     const env = assigned === null ? undefined : /\$\{?env:(\w*)\}?$/i.exec(assigned)?.[1];
     if (env !== undefined) {
       if (!expression) segs.push(rawSegment(res, pipedFrom));
@@ -1573,7 +1597,12 @@ function buildPs(tokens, pipedFrom, up, ctx) {
     if (found && !/^(test-path|get-filehash|get-acl|split-path)$/.test(name)) segs.push(...psReads(found));
   }
   const inner = { ...ctx, depth: ctx.depth + 1, ...(up && pipedFrom ? { item: up.paths, filtered: Boolean(up.filtered) } : {}) };
-  for (const raw of blocks) for (const x of parsePs(raw, inner).segs) segs.push(x);
+  for (const raw of blocks) {
+    const sub = parsePs(raw, inner);
+    for (const x of sub.segs) segs.push(x);
+    // `% { $_.FullName }`: what the block returns flows on.
+    if (res && !res.up && sub.up && w && /^(%|foreach|foreach-object)$/i.test(w.value)) res.up = sub.up;
+  }
   // `gci | ? { ... }`: the block does not change what flows on.
   const args = words.length === 1 ? w.parts : res?.lit?.length === 1 && words[1]?.value === '+' ? [...res.lit, ...words.filter((x) => x.value !== '+').map((x) => x.value)] : null;
   return { segs, args, up: res?.up ?? null, lit: assigned === null && !redirects.length && !blocks.length ? res?.lit ?? null : null };
@@ -1581,7 +1610,8 @@ function buildPs(tokens, pipedFrom, up, ctx) {
 
 /** Parses PowerShell (or `cmd /c`, ctx.cmd) text into raw segments. `lit` — the value of a single literal/path expression. */
 function parsePs(text, ctx) {
-  if (ctx.flags.broken || ctx.depth > PS_MAX_DEPTH) {
+  if (ctx.depth) ctx.flags.nested = (ctx.flags.nested ?? 0) + text.length;
+  if (ctx.flags.broken || ctx.depth > PS_MAX_DEPTH || ctx.flags.nested > PS_MAX_NESTED) {
     ctx.flags.broken = true;
     return { segs: [], up: null, lit: null, args: [] };
   }

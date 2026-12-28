@@ -191,14 +191,36 @@ const SECRET_SAMPLES = {
   some: (fn) => SECRET_SAMPLES_BASE.some(fn) || C.secretExtraSamples.some(fn),
 };
 
+/**
+ * Name glob: `*` and `?` match anything but a slash, the case is ignored. Not a RegExp: `****...!` would backtrack
+ * for minutes, and a slow guard is a skipped guard. Only the last star is ever retried.
+ */
 function globToRegExp(glob) {
-  let re = '';
-  for (const ch of glob) {
-    if (ch === '*') re += '[^/]*';
-    else if (ch === '?') re += '[^/]';
-    else re += ch.replace(/[.+^${}()|\\]/g, '\\$&');
-  }
-  return new RegExp(`^${re}$`, 'i');
+  const g = String(glob).toLowerCase();
+  const test = (name) => {
+    const s = String(name).toLowerCase();
+    let i = 0;
+    let j = 0;
+    let star = -1;
+    let from = 0;
+    while (i < s.length) {
+      if (g[j] === '*') {
+        star = j;
+        j += 1;
+        from = i;
+      } else if (j < g.length && (g[j] === '?' ? s[i] !== '/' : g[j] === s[i])) {
+        i += 1;
+        j += 1;
+      } else if (star >= 0 && s[from] !== '/') {
+        from += 1;
+        i = from;
+        j = star + 1;
+      } else return false;
+    }
+    while (g[j] === '*') j += 1;
+    return j === g.length;
+  };
+  return { test };
 }
 
 /**
