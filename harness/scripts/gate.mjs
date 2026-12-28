@@ -11,6 +11,7 @@ import { dirname, join, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadConfig, configHash, overrideActive, ConfigError } from './lib/config.mjs';
 import { matchGlob, markdownPathProblem } from './lib/tasks-core.mjs';
+import { appendEvent, gitInfo, taskOfBranch } from './lib/events.mjs';
 
 const BUDGET = 2;
 const TOTAL_BUDGET = 4;
@@ -401,7 +402,12 @@ function execCheck(ch, fake) {
 const stateDir = (root) => join(root, '.claude', 'state');
 function writeJson(p, v) { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(v, null, 2) + '\n'); }
 
+// Journal records are best effort (appendEvent never throws) and never influence the gate result or the hook decision.
+const taskAt = (cwd) => taskOfBranch(gitInfo(cwd)?.branch) ?? undefined;
+const agentFields = (input) => ({ agentType: input.agent_type || (input.agent_id ? 'subagent' : 'main'), agentId: input.agent_id, task: taskAt(input.cwd || process.cwd()), runner: 'claude' });
+
 export function runGate(cwd, opts = {}) {
+  const t0 = Date.now();
   const root = repoRoot(cwd);
   const cfg = loadConfig(root);
   const rb = resolveBase(root, opts.base, cfg);
@@ -419,6 +425,10 @@ export function runGate(cwd, opts = {}) {
   if (ok && !fakeMode && !opts.base) result.head = headOf(root);
   else { const prev = readJson(join(stateDir(root), 'gate.json'), null); if (prev && prev.head) result.head = prev.head; }
   writeJson(join(stateDir(root), 'gate.json'), result);
+  appendEvent(root, {
+    type: 'gate.run', ok, durationMs: Date.now() - t0, fingerprint: fp.slice(0, 12), files: files.length, task: taskAt(root), ...(fakeMode ? { fake: true } : {}),
+    checks: results.map((r) => ({ name: r.name, ok: r.ok, ...(r.skipped ? { skipped: true } : {}) })),
+  });
   return { result, files };
 }
 
@@ -526,6 +536,10 @@ function main(argv) {
       const raw = readStdin();
       const input = raw.trim() ? JSON.parse(raw) : {};
       const d = stopHookDecision(input);
+      const cwd = input.cwd || process.cwd();
+      if (!gitInfo(cwd)) { /* not a repository: nothing to journal, no folders are created */ }
+      else if (d.code === 2) appendEvent(cwd, { type: 'gate.block', ...agentFields(input) });
+      else if (input.agent_id) appendEvent(cwd, { type: 'agent.stop', ...agentFields(input), ...(d.message ? { escalated: true } : {}) });
       if (d.message) process.stderr.write(d.message + '\n');
       // Escalation (exit 0) goes through a visible message, not silently.
       if (d.code === 0 && d.message) process.stdout.write(JSON.stringify({ systemMessage: d.message }));
@@ -539,7 +553,9 @@ function main(argv) {
   if (mode === 'subagent-start') {
     try {
       const raw = readStdin();
-      subagentStart(raw.trim() ? JSON.parse(raw) : {});
+      const input = raw.trim() ? JSON.parse(raw) : {};
+      if (input.agent_id && gitInfo(input.cwd || process.cwd())) appendEvent(input.cwd || process.cwd(), { type: 'agent.start', ...agentFields(input) });
+      subagentStart(input);
     } catch (e) {
       process.stderr.write(`gate: subagent-start skipped: ${e && e.message}\n`);
     }

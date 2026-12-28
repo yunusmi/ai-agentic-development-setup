@@ -9,51 +9,15 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-002 | Guard пишет решения deny и ask и сигналы агентов | backend | D-001 | 🔍 IN_REVIEW | targeted tests green in the task worktree |  |
-| D-003 | Gate пишет запуски, блокировки Stop-хука, старт и стоп агентов | backend | D-001, D-050 | 🔍 IN_REVIEW | targeted tests green in the task worktree |  |
-| D-004 | tasks.mjs пишет смены статусов и получает команду ping | backend | D-001 | 🔍 IN_REVIEW | targeted tests green in the task worktree |  |
-| D-005 | Сборка состояния проекта для дашборда (state.mjs) | backend | D-001 | 🔍 IN_REVIEW | targeted tests green in the task worktree |  |
 | D-051 | Guard: пути Windows с обратными слэшами и командлеты PowerShell | backend | D-022 | 🟡 IN_PROGRESS |  |  |
-
-## Phase 2 — Сервер и каркас
-
-| ID | Task | Agent | Depends on | Status | Evidence | Blocker |
-|---|---|---|---|---|---|---|
-| D-006 | HTTP-сервер: API, SSE, защита | backend | D-005 | ⬜ TODO |  |  |
-| D-007 | Каркас интерфейса: меню, роутинг, тема, загрузка, переходы | frontend | D-005 | ⬜ TODO |  |  |
-
-## Phase 3 — Экраны
-
-| ID | Task | Agent | Depends on | Status | Evidence | Blocker |
-|---|---|---|---|---|---|---|
-| D-010 | Экран «Обзор» | frontend | D-006, D-007 | ⬜ TODO |  |  |
-| D-011 | Экран «Задачи» | frontend | D-006, D-007 | ⬜ TODO |  |  |
-| D-012 | Экран «Граф» | frontend | D-006, D-007 | ⬜ TODO |  |  |
-| D-013 | Экран «Таймлайн» с повтором волны | frontend | D-006, D-007 | ⬜ TODO |  |  |
-| D-014 | Экран «Файлы» | frontend | D-006, D-007 | ⬜ TODO |  |  |
-| D-015 | Экран «Gate» | frontend | D-006, D-007 | ⬜ TODO |  |  |
-| D-016 | Экран «Guard» | frontend | D-006, D-007 | ⬜ TODO |  |  |
-| D-017 | Экран «Расход» | frontend | D-006, D-007 | ⬜ TODO |  |  |
-| D-018 | Уведомления и счётчик на вкладке | frontend | D-006, D-007 | ⬜ TODO |  |  |
-| D-019 | Поиск Ctrl K | frontend | D-007 | ⬜ TODO |  |  |
-
-## Phase 4 — Настройки
-
-| ID | Task | Agent | Depends on | Status | Evidence | Blocker |
-|---|---|---|---|---|---|---|
-| D-020 | Запись настроек: preview, apply, токен | backend | D-006 | ⬜ TODO |  |  |
-| D-021 | Экран «Настройки» | frontend | D-020, D-007 | ⬜ TODO |  |  |
 
 ## Phase 5 — Поставка
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-030 | Установка флагом --with-dashboard | backend | D-006, D-007 | ⬜ TODO |  |  |
-| D-031 | Документация дашборда | implementer | D-020, D-022 | ⬜ TODO |  |  |
-| D-032 | CI: тесты дашборда и Windows | implementer | D-006, D-050 | ⬜ TODO |  |  |
-| D-040 | Живая проверка всех экранов | qa | D-010, D-011, D-012, D-013, D-014, D-015, D-016, D-017, D-018, D-019, D-021 | ⬜ TODO |  |  |
+| D-052 | Обновить README и остальную документацию с учётом дашборда | docs | D-031, D-051 | ⬜ TODO |  |  |
 
-Closed: 3 — `tasks.mjs render --scope all`
+Closed: 25 — `tasks.mjs render --scope all`
 
 ## Open questions
 

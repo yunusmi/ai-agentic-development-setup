@@ -11,7 +11,7 @@ An honest list of what this harness does not do. Severity: **H** affects securit
 | 5 | Settings are re-read live: switching the main checkout to a branch without `.claude/settings.json` disables the guard for that session and all subagents | operational | H | Never switch the main checkout; use worktrees; merge the harness into the long-lived branches |
 | 6 | Secret-reading shapes the guard does not recognise (scripts that read `.env`, runtime-built paths) still work; recursive search over a secret directory is denied, but only in the forms the parser understands | known | M | Keep secrets out of the working tree where possible; isolate unattended runs |
 | 6b | `HARNESS_CONFIG` / `GATE_FAKE_RUNNER` overrides and scripts launched from files are **known bypass classes**: the guard asks/denies on any mention of these variables and the tracker rejects proofs from overridden runs, but cannot see what a script file does | known | M | Review scripts; scripts honour the override only with `HARNESS_ALLOW_CONFIG_OVERRIDE=1` |
-| 7 | False positives exist (for example a heredoc whose text mentions a secret file name). The guard keeps no decision log, so the false-positive rate is not measured | known | L | Collect cases; adjust config or the command shape; consider a log for your team |
+| 7 | False positives exist (for example a heredoc whose text mentions a secret file name). Denied and asked actions are in the event journal ([dashboard.md](dashboard.md#event-journal)), but the false-positive rate is not measured | known | L | Look through the journal; adjust config or the command shape |
 | 8 | Reviewer and implementer are one model family: correlated blind spots | inherent | M | Security-specific review, different tiers, human review of risky changes, CI scanners |
 | 9 | `check-diff` compares paths, not semantics: a broken contract across zones is not detected | design | M | Order work so contracts land first; review; contract tests |
 | 10 | The tracker does not check that a review happened; `review` and `evidence` are fields, not proofs. The gate proof is the only mechanical requirement for `VERIFIED` | design | M | Reviewer discipline; make CI require the review workflow |
@@ -21,7 +21,7 @@ An honest list of what this harness does not do. Severity: **H** affects securit
 | 14 | `model:` in agent frontmatter applies only to **new** sessions | platform | L | Restart the session or pass `model` on the call |
 | 15 | Network tools such as web fetch are allowed; exfiltration is limited only by instructions | scope | M | Network-level egress control |
 | 16 | Platform connector settings and client versions change; whether a given setting is honoured in your client is not guaranteed | environment | M | Verify in your client; add explicit `deny` entries by tool name |
-| 17 | Windows is not in the test matrix; path and shell parsing differences are possible | untested | M | Use WSL or a Linux/macOS machine; report issues |
+| 17 | Windows is tested in CI with one Node version only; path and shell parsing differences are possible | partly tested | M | Use WSL or a Linux/macOS machine; report issues |
 | 18 | Per-agent resource slots (database, cache) are conventions in briefs, not enforced by the tracker | partial | M | Put assignments into the `owns`/brief; use per-agent environments |
 | 19 | Absence of other bypasses is **not proven**; successful tests do not imply complete protection | inherent | H | Treat as defence in depth; keep humans in the loop for irreversible actions |
 

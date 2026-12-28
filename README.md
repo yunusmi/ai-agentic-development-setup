@@ -183,6 +183,7 @@ flowchart TB
 | Token meter | `scripts/harness/usage.mjs` | Spend per agent, model, skill (numbers only) |
 | QA kits (`--with-qa`) | `e2e/`, `qa/ios/`, `qa/android/` | Playwright viewports, simulator and emulator matrices, smoke tests |
 | CI (`--with-ci`) | `.github/workflows/` | Harness tests; optional AI review (off by default) |
+| Dashboard (`--with-dashboard`) | `scripts/harness/dashboard/` | Local web page: agents, tasks, gate, guard, token usage |
 
 ---
 
@@ -209,6 +210,7 @@ node ai-agentic-development-setup/bin/install.mjs --target /path/to/your/repo
 | `--force-roadmap` | Also replace an existing `.claude/tasks/roadmap.json` |
 | `--with-ci` | Install `harness.yml` (harness tests) and `claude-review.yml` (off by default) |
 | `--with-qa[=web,ios,android]` | Install the live-QA starter kits (all, or the listed platforms) |
+| `--with-dashboard` | Install the local [dashboard](docs/dashboard.md) |
 | `--qa-dir <path>` | Where the web QA kit goes (relative, inside the target) |
 | `--project-name`, `--integration-branch`, `--protected` | Pre-fill `harness.config.json` |
 | `--help` | All options |
@@ -224,6 +226,21 @@ node --test .claude/hooks/tests/*.test.mjs scripts/harness/tests/*.test.mjs
 echo '{"tool_name":"Bash","tool_input":{"command":"cat .env"},"cwd":"'"$PWD"'","permission_mode":"default"}' \
   | CLAUDE_PROJECT_DIR="$PWD" node .claude/hooks/guard.mjs; echo "exit=$?"   # → exit=2, [G-SECRET]
 ```
+
+---
+
+## Dashboard: see what the agents are doing
+
+![Dashboard overview with demo data](docs/dashboard-overview.png)
+
+A local web page for one project: who is working and who went silent, what is left, what needs you, gate runs, guard decisions, file ownership, token usage. Live updates, dark and light themes, no npm dependencies. The interface is in Russian.
+
+```bash
+npx github:yunusmi/ai-agentic-development-setup --with-dashboard
+node scripts/harness/dashboard/server.mjs --open   # http://127.0.0.1:4177
+```
+
+It listens on `127.0.0.1` only and is read-only by default. Models, limits and gate checks can be changed from the page only when you start the server with `--allow-writes` and paste the token from your terminal; the guard denies the settings API and the token to agents in shell commands. Never let an agent start the server with `--allow-writes`: it would see the token. More: [docs/dashboard.md](docs/dashboard.md).
 
 ---
 
@@ -243,10 +260,11 @@ The harness was built and battle-tested by its author on a real multi-platform p
 | [docs/security-model.md](docs/security-model.md) | Threat model, every `G-*` rule, bypass classes |
 | [docs/quality-gate.md](docs/quality-gate.md) | Gate planning, fingerprint, Stop hook |
 | [docs/configuration.md](docs/configuration.md) | Every config key, precedence, settings.json |
+| [docs/dashboard.md](docs/dashboard.md) | Local dashboard: start, screens, event journal, saving settings |
 | [docs/limitations.md](docs/limitations.md) · [docs/faq.md](docs/faq.md) | What it does not do · frequent questions |
 | [docs/learning/](docs/learning/README.md) | Concepts, exercises, interview questions, case study |
 
-**Limitations in one breath:** the guard is a text heuristic, not a sandbox; worktrees isolate files, not databases or ports; `ask` becomes `deny` in `auto`/`dontAsk` modes; Windows is not in the test matrix. Details: [docs/limitations.md](docs/limitations.md).
+**Limitations in one breath:** the guard is a text heuristic, not a sandbox; worktrees isolate files, not databases or ports; `ask` becomes `deny` in `auto`/`dontAsk` modes; Windows is tested with one Node version only. Details: [docs/limitations.md](docs/limitations.md).
 
 ## Author
 

@@ -106,7 +106,7 @@
         "harness/claude/hooks/guard.mjs",
         "harness/claude/hooks/tests/guard-events.test.mjs"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "Событие guard.decision только для deny и ask: rule, tool, summary после redact, agentType, task из ветки feat/T-NNN-*",
         "agent.heartbeat не чаще раза в 30 секунд на agent_id",
@@ -114,13 +114,25 @@
         "Все существующие тесты guard и adversarial зелёные"
       ],
       "evidence": [
-        "targeted tests green in the task worktree"
+        "targeted tests green in the task worktree",
+        "gate GREEN; reviewer: 25 leak cases clean, 43 commands with unchanged decisions, 1822 hook tests pass, summary cost 5-12 ms"
       ],
-      "review": null,
+      "review": "independent review: APPROVE (3f6bba5)",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-25T09:28:22.430Z"
+      "claimedAt": "2026-12-25T09:28:22.430Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "e338a3947b17d48dc49c2f273e5086d8288878ff6dc6baa54d3ad4bb7b4175d6",
+          "head": "8c150437a557a0002b34f96cf3db23fde14d59d4",
+          "at": "2026-12-25T11:28:44.594Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE (3f6bba5)",
+        "skipped": [],
+        "at": "2026-12-25T11:28:45.353Z"
+      }
     },
     {
       "id": "D-003",
@@ -137,20 +149,32 @@
         "harness/scripts/gate.mjs",
         "harness/scripts/tests/gate-events.test.mjs"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "gate.run: ok, checks (имя, ok, skipped), durationMs, первые 12 символов отпечатка, task",
         "gate.block, когда stop-hook не отпустил агента; agent.start и agent.stop из subagent-start и stop-hook",
         "gate.json и доказательства VERIFIED работают как раньше; существующие тесты gate зелёные"
       ],
       "evidence": [
-        "targeted tests green in the task worktree"
+        "targeted tests green in the task worktree",
+        "gate GREEN at 6ee7a76 (1987 tests, 1985 pass, 2 skipped); reviewer: targeted tests 68/68 pass"
       ],
-      "review": null,
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-25T09:28:22.908Z"
+      "claimedAt": "2026-12-25T09:28:22.908Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "dab4b0ada4f301614b4b646ca6c5eeb20fdf6f24123f954da2d0cb8f90fdecde",
+          "head": "6ee7a767143e859f8e6dbb38e119bde14df9dac5",
+          "at": "2026-12-25T11:14:20.360Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T11:21:13.266Z"
+      }
     },
     {
       "id": "D-004",
@@ -166,20 +190,32 @@
         "harness/scripts/tasks.mjs",
         "harness/scripts/tests/tasks-events.test.mjs"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "task.add, task.claim, task.status пишутся только после успешной мутации под замком",
         "Новая команда: tasks.mjs ping <id> --agent <name> [--runner codex] пишет agent.heartbeat и ничего не меняет в roadmap.json",
         "Существующие тесты tasks зелёные"
       ],
       "evidence": [
-        "targeted tests green in the task worktree"
+        "targeted tests green in the task worktree",
+        "gate GREEN at 6ee7a76 (1987 tests, 1985 pass, 2 skipped); reviewer: targeted tests 41/41 pass"
       ],
-      "review": null,
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-25T09:28:23.356Z"
+      "claimedAt": "2026-12-25T09:28:23.356Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "dab4b0ada4f301614b4b646ca6c5eeb20fdf6f24123f954da2d0cb8f90fdecde",
+          "head": "6ee7a767143e859f8e6dbb38e119bde14df9dac5",
+          "at": "2026-12-25T11:14:20.360Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T11:21:13.699Z"
+      }
     },
     {
       "id": "D-005",
@@ -196,7 +232,7 @@
         "harness/scripts/dashboard/tests/state.test.mjs",
         "harness/scripts/dashboard/tests/fixtures/**"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "buildState(root) возвращает задачи, волны и критический путь через tasks-core.graph, готовые задачи через ready, gate.json, хвост журнала, роли и модели из agents/*.md, worktree из git worktree list",
         "Агент считается молчащим, если задача IN_PROGRESS, а последний сигнал старше 10 минут; сигнал = событие, коммит в ветке или mtime изменённых файлов worktree",
@@ -205,13 +241,25 @@
         "Без журнала состояние собирается, события = пустой список с пометкой eventsMissing"
       ],
       "evidence": [
-        "targeted tests green in the task worktree"
+        "targeted tests green in the task worktree",
+        "gate GREEN at 6ee7a76 (1987 tests, 1985 pass, 2 skipped); reviewer: targeted tests 12/12 pass"
       ],
-      "review": null,
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-25T09:28:23.839Z"
+      "claimedAt": "2026-12-25T09:28:23.839Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "dab4b0ada4f301614b4b646ca6c5eeb20fdf6f24123f954da2d0cb8f90fdecde",
+          "head": "6ee7a767143e859f8e6dbb38e119bde14df9dac5",
+          "at": "2026-12-25T11:14:20.360Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T11:21:14.141Z"
+      }
     },
     {
       "id": "D-006",
@@ -227,7 +275,7 @@
         "harness/scripts/dashboard/server.mjs",
         "harness/scripts/dashboard/tests/server.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Слушает только 127.0.0.1, порт 4177 по умолчанию, --port, --open; занятый порт — понятная ошибка",
         "GET /api/state, GET /api/stream (SSE: state, event), GET /api/usage?since= с кэшем 60 с через usage.aggregate",
@@ -236,12 +284,26 @@
         "POST /api/settings/* отвечает 501 до задачи D-020",
         "fs.watch со склейкой 150 мс плюс опрос mtime раз в 2 с; тест обновления на Linux и Windows"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "server tests 12/12",
+        "gate GREEN at de897d8 (1990 tests, 1988 pass, 2 skipped); server.test.mjs 12/12, also on Node 18; reviewer re-ran the reproductions"
+      ],
+      "review": "independent review: APPROVE (435ae58)",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-25T11:24:40.592Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "71f2af2042643ac79ed0c62e37205aa9e3e8e843bf7742103f24464a6eef5709",
+          "head": "de897d845df4c0439286c23c942cf4705310d686",
+          "at": "2026-12-25T12:01:34.169Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE (435ae58)",
+        "skipped": [],
+        "at": "2026-12-25T12:02:34.659Z"
+      }
     },
     {
       "id": "D-007",
@@ -261,7 +323,7 @@
         "harness/scripts/dashboard/public/fonts/**",
         "harness/scripts/dashboard/tests/ui-lib.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Hash-роутинг #/overview и так далее, экран = модуль screens/<name>.js с render(state, root)",
         "Цвета, отступы и шрифты из макета Claude Design; Inter и JetBrains Mono локально (OFL)",
@@ -271,12 +333,26 @@
         "Ctrl K открывает пустой контейнер поиска (наполняет D-019); g o / g t / g f и ? работают вне полей ввода",
         "Светлая и тёмная темы: по схеме ОС, с переключателем в шапке; контраст текста 4,5:1 в обеих"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "ui-lib tests pass, headless QA without problems",
+        "gate GREEN (2041 tests, 2039 pass, 2 skipped, YAML checked); headless QA with axe: no problems in both themes"
+      ],
+      "review": "independent review: APPROVE (16d8286 and fc0b88d, two reviewers)",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T11:24:41.050Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "0e30c4beb56da662bfec1d1870952780e3703b94d6dcebc211e4c4e019a326c3",
+          "head": "29391c1183a14891855beb402de076ae270a64e1",
+          "at": "2026-12-25T12:13:48.587Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE (16d8286 and fc0b88d, two reviewers)",
+        "skipped": [],
+        "at": "2026-12-25T12:13:49.391Z"
+      }
     },
     {
       "id": "D-010",
@@ -293,19 +369,33 @@
         "harness/scripts/dashboard/public/screens/overview.js",
         "harness/scripts/dashboard/tests/screen-overview.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "5 ключевых цифр, прогресс по фазам, «Требует тебя», агенты с пульсом, что осталось, лента событий",
         "Анимации как в макете, тост об отказе guard и блокере",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px",
+        "gate GREEN on the merged development (YAML checked); headless QA with axe: 1440, 768, 390, 360 px, both themes, no problems"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:13:50.849Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "879e094073017391d15e1c7821fd314c4c6adeffd913a6cecf1ac9547300007f",
+          "head": "fe428bb4f254c4847cf3b511077fddec174d1ec9",
+          "at": "2026-12-25T12:16:04.685Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:16:19.844Z"
+      }
     },
     {
       "id": "D-011",
@@ -322,19 +412,33 @@
         "harness/scripts/dashboard/public/screens/tasks.js",
         "harness/scripts/dashboard/tests/screen-tasks.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Колонки по статусам, карточка задачи: owns, зависимости, приёмка, доказательства, попытки",
         "Смена статуса по SSE — карточка плавно переезжает",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px",
+        "gate GREEN on the merged development (YAML checked); headless QA with axe: 1440, 768, 390, 360 px, both themes, no problems"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:13:53.344Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "879e094073017391d15e1c7821fd314c4c6adeffd913a6cecf1ac9547300007f",
+          "head": "fe428bb4f254c4847cf3b511077fddec174d1ec9",
+          "at": "2026-12-25T12:16:04.685Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:16:20.621Z"
+      }
     },
     {
       "id": "D-012",
@@ -351,19 +455,33 @@
         "harness/scripts/dashboard/public/screens/graph.js",
         "harness/scripts/dashboard/tests/screen-graph.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Задачи фазы со стрелками, волны, критический путь выделен",
         "Раскладка из graph(), без внешних библиотек; SVG с подписями доступен скринридеру",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px",
+        "gate GREEN on the merged development (YAML checked); headless QA with axe: 1440, 768, 390, 360 px, both themes, no problems"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:13:56.372Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "879e094073017391d15e1c7821fd314c4c6adeffd913a6cecf1ac9547300007f",
+          "head": "fe428bb4f254c4847cf3b511077fddec174d1ec9",
+          "at": "2026-12-25T12:16:04.685Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:16:21.402Z"
+      }
     },
     {
       "id": "D-013",
@@ -380,19 +498,33 @@
         "harness/scripts/dashboard/public/screens/timeline.js",
         "harness/scripts/dashboard/tests/screen-timeline.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Полосы работы агентов за выбранный день из событий",
         "Повтор: 4 часа за 8 с, пауза, ползунок, список работавших в выбранный момент",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px",
+        "gate GREEN on the merged development (YAML checked); headless QA with axe: 1440, 768, 390, 360 px, both themes, no problems"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:13:58.965Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "879e094073017391d15e1c7821fd314c4c6adeffd913a6cecf1ac9547300007f",
+          "head": "fe428bb4f254c4847cf3b511077fddec174d1ec9",
+          "at": "2026-12-25T12:16:04.685Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:16:22.173Z"
+      }
     },
     {
       "id": "D-014",
@@ -409,19 +541,33 @@
         "harness/scripts/dashboard/public/screens/files.js",
         "harness/scripts/dashboard/tests/screen-files.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Дерево папок с владельцами и статусами",
         "Блоки «Пересечение» и «Без владельца»",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px",
+        "gate GREEN on the merged development (YAML checked); headless QA with axe: 1440, 768, 390, 360 px, both themes, no problems"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:01.686Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "879e094073017391d15e1c7821fd314c4c6adeffd913a6cecf1ac9547300007f",
+          "head": "fe428bb4f254c4847cf3b511077fddec174d1ec9",
+          "at": "2026-12-25T12:16:04.685Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:16:22.886Z"
+      }
     },
     {
       "id": "D-015",
@@ -438,19 +584,33 @@
         "harness/scripts/dashboard/public/screens/gate.js",
         "harness/scripts/dashboard/tests/screen-gate.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "История запусков с проверками, что падает чаще, блокировки Stop-хука",
         "Без журнала — только последний запуск из gate.json и подсказка",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px",
+        "gate GREEN on the merged development (YAML checked); headless QA with axe: 1440, 768, 390, 360 px, both themes, no problems"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:04.145Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "879e094073017391d15e1c7821fd314c4c6adeffd913a6cecf1ac9547300007f",
+          "head": "fe428bb4f254c4847cf3b511077fddec174d1ec9",
+          "at": "2026-12-25T12:16:04.685Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:16:23.618Z"
+      }
     },
     {
       "id": "D-016",
@@ -467,19 +627,33 @@
         "harness/scripts/dashboard/public/screens/guard.js",
         "harness/scripts/dashboard/tests/screen-guard.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Таблица отказов и запросов, фильтры по решению и правилу",
         "Значения секретов не выводятся",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px",
+        "gate GREEN on the merged development (YAML checked); headless QA with axe: 1440, 768, 390, 360 px, both themes, no problems"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:06.621Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "879e094073017391d15e1c7821fd314c4c6adeffd913a6cecf1ac9547300007f",
+          "head": "fe428bb4f254c4847cf3b511077fddec174d1ec9",
+          "at": "2026-12-25T12:16:04.685Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:16:24.343Z"
+      }
     },
     {
       "id": "D-017",
@@ -496,19 +670,33 @@
         "harness/scripts/dashboard/public/screens/usage.js",
         "harness/scripts/dashboard/tests/screen-usage.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Токены по агентам и моделям, доля от всего, период",
         "Пометка, что Codex не учитывается",
         "Адаптив до 360 px, контраст 4,5:1, пустые состояния",
         "Проверено qa-live на 1440, 768 и 390 px"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px",
+        "gate GREEN on the merged development (YAML checked); headless QA with axe: 1440, 768, 390, 360 px, both themes, no problems"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:09.296Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "879e094073017391d15e1c7821fd314c4c6adeffd913a6cecf1ac9547300007f",
+          "head": "fe428bb4f254c4847cf3b511077fddec174d1ec9",
+          "at": "2026-12-25T12:16:04.685Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:16:25.051Z"
+      }
     },
     {
       "id": "D-018",
@@ -526,18 +714,32 @@
         "harness/scripts/dashboard/public/notify/**",
         "harness/scripts/dashboard/tests/screen-notify.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Web Notifications только по кнопке и только когда вкладка в фоне; клик открывает задачу",
         "Правила по умолчанию: блокер, агент молчит, ждёт владельца, волна завершена; склейка за 60 с; тихие часы",
         "document.title с (N) и favicon с бейджем на canvas; настройки в localStorage под try/catch"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px",
+        "gate GREEN on the merged development (YAML checked); headless QA with axe: 1440, 768, 390, 360 px, both themes, no problems"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:10.964Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "879e094073017391d15e1c7821fd314c4c6adeffd913a6cecf1ac9547300007f",
+          "head": "fe428bb4f254c4847cf3b511077fddec174d1ec9",
+          "at": "2026-12-25T12:16:04.685Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:16:25.779Z"
+      }
     },
     {
       "id": "D-019",
@@ -553,17 +755,31 @@
         "harness/scripts/dashboard/public/palette/**",
         "harness/scripts/dashboard/tests/screen-palette.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Задачи, агенты, экраны, действия; фильтр по вводу; стрелки и Enter",
         "Действия только копируют команды в буфер, ничего не запускают"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px",
+        "gate GREEN on the merged development (YAML checked); headless QA with axe: 1440, 768, 390, 360 px, both themes, no problems"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:13.495Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "879e094073017391d15e1c7821fd314c4c6adeffd913a6cecf1ac9547300007f",
+          "head": "fe428bb4f254c4847cf3b511077fddec174d1ec9",
+          "at": "2026-12-25T12:16:04.685Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:16:26.494Z"
+      }
     },
     {
       "id": "D-020",
@@ -578,9 +794,10 @@
       "owns": [
         "harness/scripts/dashboard/settings.mjs",
         "harness/scripts/dashboard/server.mjs",
-        "harness/scripts/dashboard/tests/settings.test.mjs"
+        "harness/scripts/dashboard/tests/settings.test.mjs",
+        "harness/scripts/dashboard/tests/server.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Белый список полей: model в agents/*.md (haiku, sonnet, opus, inherit), limits.maxConcurrentAgents 1–12, limits.retryBudget 0–5, gate.workspaceTasks; любое другое поле — 400",
         "apply работает только с --allow-writes; токен 32 байта печатается в терминал, живёт в памяти, сравнивается через timingSafeEqual",
@@ -588,12 +805,26 @@
         "Атомарная запись, roadmap.json под withLock, проверка loadConfig и validate после записи, откат при ошибке",
         "Событие settings.change в журнал"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "settings, server tests 30/30",
+        "gate GREEN; settings, screen-settings, server tests 38/38 on Node 18.20, 20.18 and 26.15"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "backend",
+      "claimedAt": "2026-12-25T12:02:35.302Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "0e30c4beb56da662bfec1d1870952780e3703b94d6dcebc211e4c4e019a326c3",
+          "head": "29391c1183a14891855beb402de076ae270a64e1",
+          "at": "2026-12-25T12:13:48.587Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:13:49.962Z"
+      }
     },
     {
       "id": "D-021",
@@ -611,17 +842,31 @@
         "harness/scripts/dashboard/tests/screen-settings.test.mjs",
         "harness/scripts/dashboard/public/styles.css"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Модели по ролям, лимиты, проверки gate, безопасность только для чтения",
         "Ввод токена, diff перед сохранением, сообщение «применится с новой сессии»"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "screen tests pass; headless QA with axe on 1440, 768, 390 and 360 px",
+        "gate GREEN on the merged development (YAML checked); headless QA with axe: 1440, 768, 390, 360 px, both themes, no problems"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "frontend",
+      "claimedAt": "2026-12-25T12:14:16.132Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "879e094073017391d15e1c7821fd314c4c6adeffd913a6cecf1ac9547300007f",
+          "head": "fe428bb4f254c4847cf3b511077fddec174d1ec9",
+          "at": "2026-12-25T12:16:04.685Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:16:27.180Z"
+      }
     },
     {
       "id": "D-022",
@@ -677,17 +922,31 @@
         "bin/install.mjs",
         "tests/install.test.mjs"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "--with-dashboard копирует harness/scripts/dashboard в scripts/harness/dashboard",
         "--dry-run показывает план; повторный запуск безопасен; тесты установщика зелёные"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "install tests pass on Node 18 and current",
+        "gate GREEN; install tests pass"
+      ],
+      "review": "independent review: APPROVE; dashboard/tests are not installed on purpose",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "devops",
+      "claimedAt": "2026-12-25T12:14:17.827Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "879e094073017391d15e1c7821fd314c4c6adeffd913a6cecf1ac9547300007f",
+          "head": "fe428bb4f254c4847cf3b511077fddec174d1ec9",
+          "at": "2026-12-25T12:16:04.685Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE; dashboard/tests are not installed on purpose",
+        "skipped": [],
+        "at": "2026-12-25T12:16:27.881Z"
+      }
     },
     {
       "id": "D-031",
@@ -705,20 +964,36 @@
         "README.md",
         "README.ru.md",
         "CHANGELOG.md",
-        "docs/security-model.md"
+        "docs/security-model.md",
+        "docs/dashboard-overview.png",
+        "docs/limitations.md"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "docs/dashboard.md: запуск, экраны, журнал событий, запись настроек, ограничения",
         "README (EN и RU): раздел и скриншот",
         "security-model: G-DASHBOARD и модель угроз дашборда"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "links resolve; every claim compared with the code by the reviewer",
+        "links resolve; docs do not change the gate fingerprint, gate GREEN at a424eb5"
+      ],
+      "review": "independent review: APPROVE (a471c61); the reviewer's wording applied after it",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "docs",
+      "claimedAt": "2026-12-25T12:22:05.991Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "4b8681bce67473427b1fb453c8b3d596d5e7f8d5f9976e1e5ebe6fd5832ee02f",
+          "head": "a424eb562b31bda3a27f28c985a7b212da017397",
+          "at": "2026-12-25T12:20:07.898Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE (a471c61); the reviewer's wording applied after it",
+        "skipped": [],
+        "at": "2026-12-25T12:24:33.063Z"
+      }
     },
     {
       "id": "D-032",
@@ -735,17 +1010,31 @@
         ".github/workflows/ci.yml",
         "package.json"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "npm test включает harness/scripts/dashboard/tests/*.test.mjs",
         "Матрица CI добавляет windows-latest хотя бы для Node 20"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "npm test lists the dashboard tests",
+        "gate GREEN through the new npm test, YAML checked; script tried on Node 18 and 20 with cmd and bash; the workflow has not run on GitHub yet (no push)"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "devops",
+      "claimedAt": "2026-12-25T12:02:35.858Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "0e30c4beb56da662bfec1d1870952780e3703b94d6dcebc211e4c4e019a326c3",
+          "head": "29391c1183a14891855beb402de076ae270a64e1",
+          "at": "2026-12-25T12:13:48.587Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:13:50.507Z"
+      }
     },
     {
       "id": "D-040",
@@ -770,18 +1059,32 @@
       "owns": [
         "harness/scripts/dashboard/tests/qa/**"
       ],
-      "status": "TODO",
+      "status": "VERIFIED",
       "acceptance": [
         "Скриншоты каждого экрана на 1440, 768 и 390 px, светлая и тёмная схема ОС",
         "Нет ошибок консоли и упавших запросов; axe без серьёзных нарушений",
         "Проверка с prefers-reduced-motion"
       ],
-      "evidence": [],
-      "review": null,
+      "evidence": [
+        "run.mjs: no problems at 1440, 768, 390, 360 px in both themes; with and without motion; axe clean",
+        "run.mjs on the merged code: no problems at 1440, 768, 390, 360 px, dark and light, reduced motion and motion, axe clean; gate GREEN"
+      ],
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
-      "claimedBy": null,
-      "claimedAt": null
+      "claimedBy": "qa",
+      "claimedAt": "2026-12-25T12:16:28.177Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "4b8681bce67473427b1fb453c8b3d596d5e7f8d5f9976e1e5ebe6fd5832ee02f",
+          "head": "a424eb562b31bda3a27f28c985a7b212da017397",
+          "at": "2026-12-25T12:20:07.898Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-25T12:20:08.674Z"
+      }
     },
     {
       "id": "D-050",
@@ -844,12 +1147,16 @@
       "owns": [
         "harness/claude/hooks/lib/policy.mjs",
         "harness/claude/hooks/lib/shell.mjs",
-        "harness/claude/hooks/tests/powershell.test.mjs"
+        "harness/claude/hooks/tests/powershell.test.mjs",
+        "harness/claude/settings.json",
+        "CHANGELOG.md",
+        "docs/security-model.md"
       ],
       "status": "IN_PROGRESS",
       "acceptance": [
         "PowerShell: Get-Content секрета, запись в .claude/settings.json и в чужой worktree, Remove-Item корня проекта с путями через обратный слэш дают то же решение, что и через прямой",
         "Bash: то же для путей в двойных кавычках",
+        "Вызовы инструмента PowerShell доходят до guard: PowerShell есть в matcher PreToolUse (решение владельца 25.12.2026)",
         "существующие тесты guard и adversarial зелёные"
       ],
       "evidence": [],
@@ -858,6 +1165,39 @@
       "retries": 0,
       "claimedBy": "backend",
       "claimedAt": "2026-12-25T09:52:46.836Z"
+    },
+    {
+      "id": "D-052",
+      "phase": 5,
+      "priority": "P2",
+      "title": "Обновить README и остальную документацию с учётом дашборда",
+      "agent": "docs",
+      "model": "sonnet",
+      "deps": [
+        "D-031",
+        "D-051"
+      ],
+      "owns": [
+        "README.md",
+        "README.ru.md",
+        "docs/architecture.md",
+        "docs/adoption-guide.md",
+        "docs/configuration.md",
+        "docs/faq.md",
+        "docs/model-routing.md",
+        "docs/multi-agent.md",
+        "docs/quality-gate.md"
+      ],
+      "status": "TODO",
+      "acceptance": [
+        "README (EN и RU): дашборд и журнал событий на схеме установки, в команде установки и в разделе о волнах",
+        "Архитектура, внедрение, конфигурация, FAQ, multi-agent, quality gate и расход токенов описывают дашборд, журнал и ping там, где это нужно читателю",
+        "Каждое утверждение сверено с кодом, ссылки не сломаны"
+      ],
+      "evidence": [],
+      "review": null,
+      "blockers": [],
+      "retries": 0
     }
   ]
 }

@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import * as core from './lib/tasks-core.mjs';
 import { repoRoot, changedFiles, fingerprint, isIgnoredPath } from './gate.mjs';
 import { loadConfig, projectConfigHash, ConfigError } from './lib/config.mjs';
+import { appendEvent, gitInfo } from './lib/events.mjs';
 
 // The tracker never honours a config override: proofs must be judged against <toplevel>/.claude/harness.config.json only.
 delete process.env.HARNESS_CONFIG;
@@ -61,13 +62,14 @@ function gateProof() {
   if (!checks.length && files.some((f) => !isIgnoredPath(r, f, cfg))) return { error: 'gate ran no checks although code changed; --waive-gate "reason" is required', skipped };
   return { proof: { fingerprint: fp, head: state.head ?? null, at: state.at ?? null } };
 }
-if (!cmd) fail('Commands: validate, graph, ready, claim, set, add, owner, check-diff, render');
+if (!cmd) fail('Commands: validate, graph, ready, claim, set, add, ping, owner, check-diff, render');
 if (!fs.existsSync(file)) fail(`File not found: ${file}`);
 
 const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
 const isOwnRoadmap = () => real(file) === real(path.join(root, '.claude/tasks/roadmap.json'));
 // A mutating operation under the lock; regenerates the Markdown snapshot (markdown.path) and reports it.
-const mutate = (fn) => {
+// eventOf(data) -> a journal event, written only after the roadmap was saved (never for a --file elsewhere).
+const mutate = (fn, eventOf) => {
   try {
     core.withLock(file, () => {
       const data = core.loadData(file);
@@ -79,6 +81,7 @@ const mutate = (fn) => {
         if (prob) throw new Error(`markdown.path ${data.markdown.path}: ${prob} — nothing was written`);
       }
       core.saveData(file, data);
+      if (own) appendEvent(root, eventOf(data)); // before the snapshot: the change is already saved, even if TASKS.md fails
       // Auto-refresh only for the project's own roadmap, never for a --file elsewhere.
       if (own) {
         const md = core.writeMarkdown(data, root);
@@ -109,7 +112,7 @@ if (cmd === 'validate') {
   r.forEach((t) => console.log(`${t.id}\t${t.agent}\t${t.model}`));
 } else if (cmd === 'claim') {
   if (!arg1 || !flags.agent) fail('Usage: claim <id> --agent <name>');
-  mutate((d) => core.claim(d, arg1, flags.agent));
+  mutate((d) => core.claim(d, arg1, flags.agent), () => ({ type: 'task.claim', task: arg1, agent: flags.agent }));
   console.log(`${arg1} claimed by ${flags.agent}`);
 } else if (cmd === 'set') {
   if (!arg1 || !arg2) fail('Usage: set <id> <status> [--evidence ..] [--blocker ..] [--review ..] [--waive-gate "reason"] [--reset-retries]');
@@ -124,7 +127,14 @@ if (cmd === 'validate') {
     if (g.error) fail(`${arg1}: VERIFIED without gate proof — ${g.error}${/--waive-gate/.test(g.error) ? '' : '. Or --waive-gate "reason" (docs-only, runtime observation)'}.`);
     opts.gateProof = g.proof;
   }
-  mutate((d) => core.setStatus(d, arg1, arg2, opts));
+  let from;
+  mutate((d) => {
+    from = d.tasks.find((t) => t.id === arg1)?.status;
+    return core.setStatus(d, arg1, arg2, opts);
+  }, (d) => {
+    const t = d.tasks.find((x) => x.id === arg1);
+    return { type: 'task.status', task: arg1, from, to: arg2, agent: t.claimedBy ?? undefined, retries: t.retries || 0 };
+  });
   console.log(`${arg1} → ${arg2}`);
 } else if (cmd === 'add') {
   if (!arg1 || !flags.title) fail('Usage: add <id> --title "..." [--agent a] [--model sonnet] [--phase N] [--priority P2] [--deps T-1,T-2] [--owns "glob,glob"] [--acceptance "a; b"]');
@@ -135,8 +145,14 @@ if (cmd === 'validate') {
     if (!r.ok) return r;
     const errs = core.validate(d);
     return errs.length ? { ok: false, error: errs.join('\n') } : r;
-  });
+  }, () => ({ type: 'task.add', task: arg1, title: flags.title }));
   console.log(`${arg1} added (TODO)`);
+} else if (cmd === 'ping') {
+  // A sign of life for the dashboard from runners without hooks (Codex). Never touches roadmap.json.
+  if (!arg1 || !flags.agent) fail('Usage: ping <id> --agent <name> [--runner codex]');
+  if (!core.loadData(file).tasks.some((t) => t.id === arg1)) fail(`Task ${arg1} not found`);
+  const ok = appendEvent(root, { type: 'agent.heartbeat', task: arg1, agent: flags.agent, runner: flags.runner || 'claude', branch: gitInfo(root)?.branch ?? undefined });
+  console.log(ok ? `${arg1}: ping` : `${arg1}: the event journal is not writable, ping skipped`);
 } else if (cmd === 'owner') {
   if (!arg1) fail('Usage: owner <path>');
   const o = core.owners(core.loadData(file), arg1);

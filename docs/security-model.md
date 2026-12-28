@@ -11,6 +11,7 @@ Labels used throughout: **[TECH]** is enforced by code or configuration and fire
 | Protected branches (`main`, `release/*`) | Irreversible publication of unreviewed code |
 | Shared containers (database, cache, object storage) | All parallel agents fail at once |
 | The harness itself (settings, hooks, agents, scripts) | The agent disables its own limits |
+| Settings the dashboard can save (models, limits, gate checks) | Weaker reviews or checks without the owner noticing |
 
 **Who we defend against**
 
@@ -64,6 +65,7 @@ The guard reads one JSON object on stdin (`tool_name`, `tool_input`, `cwd`, `per
 | `G-INSTALL` | Installing system tools or global packages (`brew`, `apt`, `npm -g`, `corepack enable`) | ask | `brew install redis` |
 | `G-WORKTREE` | Writing or running git inside **another** agent's worktree | deny for subagents, ask for the main session | a subagent editing a sibling worktree |
 | `G-REVIEWER` | Reviewer: Bash outside a read-only allowlist, redirects, `--fix`, `-u`, `node -e`, any Edit/Write | deny | reviewer running `node -e ...` |
+| `G-DASHBOARD` | Requests to the dashboard API that saves settings, any use of its token header; starting the dashboard server with `--allow-writes` | In shell commands (Bash, Monitor). API and token: deny for every agent; starting: deny for subagents, ask in the main session | `node scripts/harness/dashboard/server.mjs --allow-writes` |
 | `G-FAIL` | Invalid JSON, missing command text, nesting too deep, any internal exception, bad config | deny | `{not json` |
 
 Normal development is not blocked: `git status`, `git commit`, package-manager test commands, `ls`, `docker compose version`, `rm -rf node_modules`, reading `.env.example`.
@@ -158,3 +160,25 @@ echo '{"tool_name":"Bash","tool_input":{"command":"git push --force origin main"
 ```
 
 Use synthetic fixtures, push only with `--dry-run` to a local bare remote, and never edit the working `guard.mjs` for a demo; work on a copy. More: [learning/exercises.md](learning/exercises.md).
+
+## 11. Dashboard
+
+The [dashboard](dashboard.md) is a local web server that shows the state of the project and, only in the write mode, saves a few settings. The measures below are [TECH] unless noted.
+
+| Threat | Protection |
+|---|---|
+| Another computer connects to it | Listens on `127.0.0.1` only |
+| A web page you visit reads the state (DNS rebinding, cross-origin requests) | The `Host` header must be `127.0.0.1:<port>` or `localhost:<port>`, otherwise 421; API requests marked by the browser as coming from another site are refused; no CORS headers |
+| A web page you visit saves settings (CSRF) | `Origin` must be exactly the address of the dashboard, `Content-Type` must be JSON, and the token is required |
+| Text from tasks, commands or file names runs as code in the page (XSS) | Data is inserted only as text; CSP `default-src 'self'`, no inline scripts, no external resources |
+| Reading files outside the page through the address | Static files only from `public/`; `..` and links are refused. The API never takes a file path from a request: it returns selected fields of the harness files (tracker, config, agents, gate result, journal), file names from git and token counts |
+| An agent saves settings by itself | Off without `--allow-writes`. In the write mode a random 32-byte token is needed: it is printed only to the owner's terminal, kept in memory and compared in constant time. `G-DASHBOARD` denies the API and the token to agents in shell commands, and starting the write mode to subagents; the main session has to ask. **Do not approve it: the token would be printed to the agent** |
+| A saved value breaks or weakens the harness | A whitelist of fields and values; file paths never come from a request, links are refused; the result is validated and restored on an error. Protected branches, production hosts, secret patterns, permissions and hooks cannot be changed from the page |
+| Unnoticed changes | A preview of every change before saving; a `settings.change` event in the journal (best effort); `git diff` shows the rest, if you keep the files in git |
+| Secrets leak into the event journal | Command output and contents passed to the file tools are not written. Of a denied or asked command the first line is written: quoted and printed text is hidden, known shapes of secrets are masked. A heuristic: unquoted fragments can remain |
+
+What this does not cover:
+
+- **Other programs of the same user.** They can read the project files directly and connect to the port. The dashboard does not protect against malware on the computer.
+- **An agent that reads the owner's terminal,** or a log the owner saved it to. Start the write mode in a separate terminal, never through an agent, and stop it when you are done.
+- **Bypasses of the guard** from section 8 apply to `G-DASHBOARD` too. It checks shell commands only: browser tools (MCP) and code in files are not caught, and calls of the `PowerShell` tool do not reach the guard with the shipped `settings.json`. The token is the main protection, the rule is the second one.
