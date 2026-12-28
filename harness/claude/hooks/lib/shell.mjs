@@ -1555,7 +1555,8 @@ function buildPs(tokens, pipedFrom, up, ctx) {
       words = words.slice(/^(function|filter)$/i.test(words[0].value) ? 2 : 1);
     }
   // `if ($env:API_KEY) { ... }` compares the value, it does not print it.
-  if (/^(if|elseif|while|until)$/.test(source ?? '')) for (let i = segs.length - 1; i >= 0; i -= 1) if (segs[i].shown) segs.splice(i, 1);
+  const condition = /^(if|elseif|while|until)$/.test(source ?? '');
+  if (condition) for (let i = segs.length - 1; i >= 0; i -= 1) if (segs[i].shown) segs.splice(i, 1);
   // `switch -File x { ... }` reads the file line by line.
   if (source === 'switch' && words.some((x) => /^f/.test(psParam(x)?.[0] ?? '')))
     segs.push(rawSegment({ argv: ['cat', ...words.flatMap((x) => (psParam(x) ? [psParam(x)[1] ?? ''] : x.parts)).filter(Boolean).map(psPath)] }, false));
@@ -1590,7 +1591,7 @@ function buildPs(tokens, pipedFrom, up, ctx) {
     // `$r.Headers['name'] = value`: the name is on the left side.
     if (/[^\w$:.{}]/.test(left.replace(/^(\[[\w.[\],]*\]\s*)+/, ''))) segs.push(rawSegment({ argv: ['ps-call', `${left} = ${words.map((x) => x.value).join(' ')}`] }, false));
     // The value of a variable whose name says "secret" would be printed.
-    const shown = expression && assigned === null && (words.length === 1 || words[1].value === '+') ? /^\$\{?env:(\w{0,80}(?:key|token|secret|pass|passwd|password|pwd|credentials?|auth)s?\d{0,4}(?:_\w{0,80})?)(?!\w)/i.exec(w.value)?.[1] : undefined;
+    const shown = expression && !condition && assigned === null && (words.length === 1 || words[1].value === '+') ? /^\$\{?env:(\w{0,80}(?:key|token|secret|pass|passwd|password|pwd|credentials?|auth)s?\d{0,4}(?:_\w{0,80})?)(?!\w)/i.exec(w.value)?.[1] : undefined;
     if (shown) segs.push({ ...rawSegment({ argv: ['printenv', shown] }, false), shown: true });
     const env = assigned === null ? undefined : /\$\{?env:(\w*)\}?$/i.exec(assigned)?.[1];
     if (env !== undefined) {
