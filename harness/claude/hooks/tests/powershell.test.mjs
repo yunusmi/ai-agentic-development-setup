@@ -388,16 +388,19 @@ describe('PowerShell: what is not understood is never weaker than plain text', (
     ["$wc.DownloadFileTaskAsync('http://x.org','.claude/settings.json')", 'ask'], ["$fso.DeleteFolder('src')", 'ask'], ["$fso.OpenTextFile('.claude/settings.json', 2)", 'ask'],
     ["$r.Headers['x-harness-token'] = 'a'", 'deny'], ["$r.Headers.'x-harness-token' = 'a'", 'deny'], ['gi .env | % FullName | gc', 'deny'], ['gi .env | % { $_.FullName } | gc', 'deny'],
     ['Expand-Archive a.zip .claude/hooks', 'ask'], ['Expand-Archive -Force -Path a.zip -Dest .claude/hooks', 'ask'], ["$r.Headers[ 'x-harness-token' ] = 'a'", 'deny'], ["$r.Headers.Item('x-harness-token') = 'a'", 'deny'],
-    ['cmd /c start /c/p/.env', 'deny'], ['cmd /c call /c/p/.env', 'deny'], ['cmd /c start /b /wait type .env', 'deny'], ['gi .env | % -MemberName FullName | gc', 'deny'],
+    ['cmd /c start /c/p/.env', 'deny'], ['cmd /c call /c/p/.env', 'deny'], ['cmd /c start /b /wait type .env', 'deny'], ['gi .env | % -MemberName FullName | gc', 'deny'], ['gi .env | % -MemberName:FullName | gc', 'deny'], ['gi .env | % -MemberName FullName -ea 0 | gc', 'deny'], ['gi .env | % -ea 0 FullName | gc', 'deny'],
+    ["$xml.Save([string] '.claude/settings.json')", 'ask'], ["$xml.Save([IO.Path]::GetFullPath('.claude/settings.json'))", 'ask'], ['$xml.Save((Get-Item .claude/settings.json).FullName)', 'ask'],
+    ["$env:API_KEY -replace 'a','b'", 'ask'], ["$env:API_KEY[0..50] -join ''", 'ask'], ['"x$env:API_KEY"', 'ask'], ['$env:PASSPHRASE', 'ask'], ['$env:AUTHORIZATION', 'ask'],
     ["$xml.Save([string]'.claude/settings.json')", 'ask'], ["$xml.Write('.claude/settings.json')", 'ask'], ['$env:DB_PASS', 'ask'], ['if ($true) { $env:DB_PASS }', 'ask'], ["$xml.LoadAndSave('.claude/settings.json')", 'ask'], ["$env:OPENAI_API_KEY + ''", 'ask'], ['$env:OPENAI_API_KEY.Substring(0,4)', 'ask'], ['${FileSystem::.env}', 'deny'], ['${Microsoft.PowerShell.Core\\FileSystem::.env}', 'deny'], ['$env:OPENAI_API_KEY', 'ask'],
   ];
   for (const [command, least] of cases) it(`at least ${least}: ${command}`, () => assert.ok(rank(run(command).decision) >= rank(least), run(command).decision));
   it('everyday calls stay silent', () => {
-    for (const c of ["$x.Load('a.xml')", "$list.Add('src')", "$xml.Save('out/a.xml')", '$env:PATH', 'if ($env:API_KEY) { npm test }', 'while (-not $env:API_KEY) { npm test }', '$env:KEYBOARD', "$node.RemoveAttribute('src')", '$t = $env:TEMP', "$h['a'] = 1", "[ipaddress]::Parse('127.0.0.1')", 'gci src | % Name', "$s.Replace('a','b')", "$sb.AppendLine('a')"]) assert.equal(run(c).decision, 'allow', c);
+    for (const c of ["$x.Load('a.xml')", "$list.Add('src')", "$xml.Save('out/a.xml')", '$env:PATH', 'if ($env:API_KEY) { npm test }', 'while (-not $env:API_KEY) { npm test }', "$env:API_KEY -eq 'x'", '$env:KEYBOARD', "$node.RemoveAttribute('src')", '$t = $env:TEMP', "$h['a'] = 1", "[ipaddress]::Parse('127.0.0.1')", 'gci src | % Name', "$s.Replace('a','b')", "$sb.AppendLine('a')"]) assert.equal(run(c).decision, 'allow', c);
   });
   it('long and nested input is decided quickly', () => {
     const push = '; git push origin main';
-    for (const c of [`cmd /c ${'call '.repeat(20000)}`, `cmd /c ${'start '.repeat(16667)}`, `${'$x.a('.repeat(23)}${'$y.b(1) '.repeat(12000)}${')'.repeat(23)}`, `Get-Content ${'*'.repeat(40)}!`, `Get-Content ${'*a'.repeat(200)}!`, `sc ${'a,'.repeat(49000)}a x`, `rm ${'a,'.repeat(49000)}a`, `$x.f(${"'a',".repeat(24000)}'a')`]) {
+    for (const c of [`cmd /c ${'call '.repeat(20000)}`, `cmd /c ${'start '.repeat(16667)}`, `${'$x.a('.repeat(23)}${'$y.b(1) '.repeat(12000)}${')'.repeat(23)}`, `Get-Content ${'*'.repeat(40)}!`, `Get-Content ${'*a'.repeat(200)}!`, `sc ${'a,'.repeat(49000)}a x`, `rm ${'a,'.repeat(49000)}a`, `$x.f(${"'a',".repeat(24000)}'a')`,
+      `Remove-Item ${'a '.repeat(49000)}`, `move ${'a '.repeat(49000)}`, `cmd /c del ${'a '.repeat(49000)}`]) {
       const t = performance.now();
       assert.equal(run(c + push).decision, 'deny', c.slice(0, 30));
       assert.ok(performance.now() - t < 3000, `${c.slice(0, 30)}: ${performance.now() - t} ms`);

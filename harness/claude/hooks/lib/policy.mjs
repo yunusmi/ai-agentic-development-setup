@@ -852,6 +852,8 @@ export function isHarnessPath(p, dir) {
   return false;
 }
 
+const MAX_WRITE_TARGETS = 3000;
+
 /** Write targets of a simple command (redirects, tee, sed -i, mv/cp/rm/...). */
 function writeTargets(seg) {
   const t = [];
@@ -1184,8 +1186,15 @@ function checkCommand(command, input, opts, dialect) {
   let prevSecret = false;
   let prevWords = [];
   const dashboard = { text: '', files: new Map() };
+  let written = 0;
 
   for (const seg of parsed.segments) {
+    // Every written name costs file system checks, and a hook that runs out of time is a skipped guard.
+    written += writeTargets(seg).length;
+    if (written > MAX_WRITE_TARGETS) {
+      results.push(['deny', 'G-FAIL', `the command changes more than ${MAX_WRITE_TARGETS} files by name — split it`]);
+      break;
+    }
     const a = seg.argv;
     const b = base(a[0] ?? '');
 
