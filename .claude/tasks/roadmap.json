@@ -1202,7 +1202,7 @@
         "docs/multi-agent.md",
         "docs/quality-gate.md"
       ],
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "acceptance": [
         "README (EN и RU): дашборд и журнал событий на схеме установки, в команде установки и в разделе о волнах",
         "Архитектура, внедрение, конфигурация, FAQ, multi-agent, quality gate и расход токенов описывают дашборд, журнал и ping там, где это нужно читателю",
@@ -1211,7 +1211,9 @@
       "evidence": [],
       "review": null,
       "blockers": [],
-      "retries": 0
+      "retries": 0,
+      "claimedBy": "docs",
+      "claimedAt": "2026-12-29T09:51:43.426Z"
     }
   ]
 }
