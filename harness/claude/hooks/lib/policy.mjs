@@ -34,7 +34,8 @@ function globSource(glob, star, one) {
 /** Path glob → RegExp: `**\/` = any directories, `*` = within one segment, `?` = one non-slash character. */
 function pathGlobToRegExp(glob) {
   let re = '';
-  const g = norm(glob);
+  // The anchor below already allows any directories; a second `(?:.*/)?` would backtrack quadratically.
+  const g = norm(glob).replace(/^(?:\*\*\/)+/, '');
   for (let i = 0; i < g.length; i += 1) {
     if (g.startsWith('**/', i)) {
       re += '(?:.*/)?';
@@ -190,26 +191,52 @@ const SECRET_SAMPLES = {
   some: (fn) => SECRET_SAMPLES_BASE.some(fn) || C.secretExtraSamples.some(fn),
 };
 
+/**
+ * Name glob: `*` and `?` match anything but a slash, the case is ignored. Not a RegExp: `****...!` would backtrack
+ * for minutes, and a slow guard is a skipped guard. Only the last star is ever retried.
+ */
 function globToRegExp(glob) {
-  let re = '';
-  for (const ch of glob) {
-    if (ch === '*') re += '[^/]*';
-    else if (ch === '?') re += '[^/]';
-    else re += ch.replace(/[.+^${}()|\\]/g, '\\$&');
-  }
-  return new RegExp(`^${re}$`, 'i');
+  const g = String(glob).toLowerCase();
+  const test = (name) => {
+    const s = String(name).toLowerCase();
+    let i = 0;
+    let j = 0;
+    let star = -1;
+    let from = 0;
+    while (i < s.length) {
+      if (g[j] === '*') {
+        star = j;
+        j += 1;
+        from = i;
+      } else if (j < g.length && (g[j] === '?' ? s[i] !== '/' : g[j] === s[i])) {
+        i += 1;
+        j += 1;
+      } else if (star >= 0 && s[from] !== '/') {
+        from += 1;
+        i = from;
+        j = star + 1;
+      } else return false;
+    }
+    while (g[j] === '*') j += 1;
+    return j === g.length;
+  };
+  return { test };
 }
 
-/** A shell glob that may expand to a secret file: checked against samples and real names in the directory. */
-function isSecretShellGlob(piece, dir) {
+/**
+ * A shell glob that may expand to a secret file: checked against samples and real names in the directory.
+ * `dots` — `*` also matches names that start with a dot (PowerShell).
+ */
+function isSecretShellGlob(piece, dir, dots = false) {
   if (!/[*?[]/.test(piece)) return false;
+  tick();
   const name = norm(piece).slice(norm(piece).lastIndexOf('/') + 1);
   const parent = norm(piece).includes('/') ? norm(piece).slice(0, norm(piece).lastIndexOf('/')) : '.';
   if (!/[*?[]/.test(parent)) {
     try {
       const re = globToRegExp(name.replace(/\[[^\]]*\]/g, '?'));
       const names = fs.readdirSync(resolveFrom(dir || process.cwd(), parent));
-      if (names.some((n) => (!n.startsWith('.') || name.startsWith('.')) && re.test(n) && isSecretPath(n))) return true;
+      if (names.some((n) => (dots || !n.startsWith('.') || name.startsWith('.')) && re.test(n) && isSecretPath(n))) return true;
     } catch {
       /* no such directory: fall back to the samples */
     }
@@ -218,16 +245,18 @@ function isSecretShellGlob(piece, dir) {
   if (/\[[^\]]+\]/.test(name)) return /env|pem|key/i.test(name);
   if (!/[*?]/.test(name)) return false;
   const re = globToRegExp(name);
-  return SECRET_SAMPLES.some((x) => (!x.startsWith('.') || name.startsWith('.')) && re.test(x));
+  return SECRET_SAMPLES.some((x) => (dots || !x.startsWith('.') || name.startsWith('.')) && re.test(x));
 }
 
 /** Secret "pieces" inside a word: `--env-file=.env`, `readFileSync('.env')`, `.e*`, `config/*`. */
-function secretPieces(word, dir) {
+function secretPieces(word, dir, dots = false) {
   const w = String(word);
+  // The split below cuts off the drive letter, so an absolute Windows glob is checked as a whole.
+  if (/^[A-Za-z]:[\\/]/.test(w) && isSecretShellGlob(w, dir, dots)) return [norm(w)];
   const pieces = w.split(/[\s'"`(),;=:<>|&{}+]+/).filter(Boolean);
   return pieces.filter((x) => {
     // A shell glob is a whole argument word (`cat .e*`), not a code substring (`re.sub('.*', ...)` in a heredoc/-c).
-    if (x === w.trim() && isSecretShellGlob(x, dir)) return true;
+    if (x === w.trim() && isSecretShellGlob(x, dir, dots)) return true;
     if (!isSecretPath(x)) return false;
     // An extension-only match (`.key`, `.pem`) counts for a whole argument, a path or an existing file,
     // not for `o.key` inside code.
@@ -249,6 +278,13 @@ const SECRET_SCAN_DEPTH = 8;
 // Directories we do not descend into (heavy/generated): otherwise the scan would hit the hook timeout (10 s, onFailure: block).
 const SCAN_SKIP = new Set(['node_modules', '.git', '.turbo', '.next', 'build', 'dist', '.gradle', 'Pods', 'DerivedData', 'coverage']);
 const SCAN_BUDGET_MS = 3000;
+// The hook itself is stopped after 10 s, and a stopped hook is a skipped guard: a call that needs longer is denied here.
+const CALL_BUDGET_MS = 5000;
+const LATE = new Error('the check takes too long');
+let callDeadline = Infinity;
+const tick = () => {
+  if (performance.now() > callDeadline) throw LATE;
+};
 
 /**
  * Secret files in a tree (up to SECRET_SCAN_DEPTH levels) — relative paths, by name only.
@@ -256,6 +292,7 @@ const SCAN_BUDGET_MS = 3000;
  * exceeding the SCAN_BUDGET_MS time budget marks the scan as incomplete (truncated).
  */
 function secretFilesIn(abs, depth = 0, rel = '', state = null) {
+  tick();
   const st = state ?? {};
   st.limit ??= 1;
   st.deadline ??= Date.now() + SCAN_BUDGET_MS;
@@ -824,6 +861,16 @@ export function isHarnessPath(p, dir) {
   return false;
 }
 
+const MAX_WRITE_TARGETS = 3000;
+
+/** The files a PowerShell expression may mean: `[string] 'x'`, `[IO.Path]::Combine($PWD,'x')`, `x.FullName`, `x.Trim()`. */
+function psNames(x) {
+  if (x.length > 2000 || !/['".]/.test(x)) return [x];
+  const quoted = [...x.matchAll(/'([^']*)'|"([^"]*)"/g)].map((m) => m[1] ?? m[2]).filter(Boolean);
+  const plain = x.replace(/(\.(fullname|path|providerpath|pspath|tostring|trim|trimstart|trimend|tolower|toupper|normalize)(\(\))?)+$/i, '');
+  return plain === x ? [x, ...quoted] : [x, plain, ...quoted];
+}
+
 /** Write targets of a simple command (redirects, tee, sed -i, mv/cp/rm/...). */
 function writeTargets(seg) {
   const t = [];
@@ -856,7 +903,7 @@ function writeTargets(seg) {
     for (const x of rest) for (const piece of x.split(/['"`\s(),]+/)) if (isHarnessPath(piece)) t.push(piece);
   if (['node', 'python', 'python3', 'ruby', 'perl', 'deno', 'bun', 'sh', 'bash', 'zsh'].includes(b))
     for (const hd of seg.heredocs) for (const piece of (hd.body ?? '').split(/['"`\s(),;=]+/)) if (isHarnessPath(piece)) t.push(piece);
-  return t;
+  return seg.ps ? t.flatMap(psNames) : t;
 }
 
 // ---------------------------------------------------------------- production and docker
@@ -1038,6 +1085,7 @@ function checkRm(argv, dir, projectDir) {
     const raw = norm(t).replace(/\/\*$/, '').replace(/\/+$/, '') || '/';
     if (['/', '~', '$HOME', '${HOME}', '.', '..', '*', './*', '/*', '~/*'].includes(raw))
       return [['deny', 'G-RM', `rm -r "${t}" — catastrophic deletion`]];
+    if (/^[A-Za-z]:$/.test(raw)) return [['deny', 'G-RM', `rm -r "${t}" — catastrophic deletion`]];
     const abs = resolveFrom(dir, raw);
     if (samePath(abs, home) || samePath(abs, '/') || isInside(root, abs))
       return [['deny', 'G-RM', `rm -r "${t}" deletes the project root/home`]];
@@ -1064,8 +1112,9 @@ const REVIEWER_CHECKS = /^(lint|typecheck|test|test:unit|test:harness|test:e2e|f
 
 function reviewerAllows(seg) {
   const a = seg.argv;
-  if (seg.wrappers.some((w) => ['bash', 'sh', 'zsh', 'dash', 'ksh', 'fish', 'eval', 'env', 'sudo', 'doas', 'xargs', 'exec', 'nohup'].includes(w)))
+  if (seg.wrappers.some((w) => ['bash', 'sh', 'zsh', 'dash', 'ksh', 'fish', 'eval', 'env', 'sudo', 'doas', 'xargs', 'exec', 'nohup', 'powershell', 'pwsh', 'cmd'].includes(w)))
     return false;
+  if (seg.evalUsed) return false;
   // Assignments: only harmless ones (PATH for the right node version, colors, CI).
   if (seg.assigns.some((x) => !/^(PATH|CI|FORCE_COLOR|NO_COLOR|TZ|LANG|LC_ALL)=/.test(x))) return false;
   // Flags that write files or run external commands.
@@ -1143,10 +1192,10 @@ function pick(results) {
 const REMOTE_SHELL = new Set(['ssh', 'scp', 'sftp', 'sshpass', 'mosh', 'autossh']);
 const DB_WORDS = /(^|:)(db:migrate|db:seed|migrate|seed)|sequelize|^psql$|^pg_dump/;
 
-function checkBash(command, input, opts) {
+function checkCommand(command, input, opts, dialect) {
   const results = [];
-  const parsed = analyze(command);
-  if (parsed.tooDeep) results.push(['deny', 'G-FAIL', 'command nesting is too deep — cannot be parsed']);
+  const parsed = analyze(command, 0, dialect);
+  if (parsed.tooDeep) results.push(['deny', 'G-FAIL', 'the command cannot be parsed (nesting too deep, an unclosed quote or bracket, a backtick inside a name, too many combinations of arguments)']);
   const projectDir = norm(opts.projectDir || process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
   let dir = norm(input.cwd || projectDir);
   const isReviewer = isReviewerAgent(input);
@@ -1154,8 +1203,16 @@ function checkBash(command, input, opts) {
   let prevSecret = false;
   let prevWords = [];
   const dashboard = { text: '', files: new Map() };
+  let written = 0;
 
   for (const seg of parsed.segments) {
+    // Every written name costs file system checks, and a hook that runs out of time is a skipped guard.
+    tick();
+    written += writeTargets(seg).length;
+    if (written > MAX_WRITE_TARGETS) {
+      results.push(['deny', 'G-FAIL', `the command changes more than ${MAX_WRITE_TARGETS} files by name — split it`]);
+      break;
+    }
     const a = seg.argv;
     const b = base(a[0] ?? '');
 
@@ -1165,7 +1222,7 @@ function checkBash(command, input, opts) {
     results.push(checkDashboard(seg, b, input, dir, dashboard));
 
     // secrets
-    const hits = secretScanWords(seg, b).flatMap((w) => secretPieces(w, dir));
+    const hits = secretScanWords(seg, b).flatMap((w) => secretPieces(w, dir, seg.ps));
     if (INTERPRETERS.has(b)) hits.push(...seg.heredocs.flatMap((h) => secretPieces(h.body ?? '', dir)));
     const dump = secretDump(seg, b);
     if (dump) results.push(dump);
@@ -1287,7 +1344,16 @@ export function evaluate(input, opts = {}) {
   if (tool === 'Bash' || tool === 'PowerShell' || (tool === 'Monitor' && ti.command !== undefined)) {
     if (typeof ti.command !== 'string')
       return { decision: 'deny', rule: 'G-FAIL', reason: 'guard: the command has no text — call blocked' };
-    results.push(...checkBash(ti.command, input, opts));
+    callDeadline = performance.now() + CALL_BUDGET_MS;
+    try {
+      results.push(...checkCommand(ti.command, input, opts, tool === 'PowerShell' ? 'ps' : 'bash'));
+      tick(); // the last scan may have been cut short
+    } catch (err) {
+      if (err !== LATE) throw err;
+      results.push(['deny', 'G-FAIL', 'the command takes too long to check — split it or narrow the searched directories']);
+    } finally {
+      callDeadline = Infinity;
+    }
   }
 
   const filePath = ti.file_path ?? ti.notebook_path ?? null;

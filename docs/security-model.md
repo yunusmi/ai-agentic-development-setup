@@ -44,7 +44,7 @@ flowchart TB
 
 ## 3. Guard rules
 
-The guard reads one JSON object on stdin (`tool_name`, `tool_input`, `cwd`, `permission_mode`, optional `agent_id` and `agent_type`) and returns deny (exit 2, reason on stderr), ask (JSON on stdout, exit 0) or allow (silent, exit 0). For Bash it analyses each command segment and applies the **strictest** result.
+The guard reads one JSON object on stdin (`tool_name`, `tool_input`, `cwd`, `permission_mode`, optional `agent_id` and `agent_type`) and returns deny (exit 2, reason on stderr), ask (JSON on stdout, exit 0) or allow (silent, exit 0). For Bash and PowerShell it analyses each command segment and applies the **strictest** result.
 
 | Rule | Catches | Decision | Example |
 |---|---|---|---|
@@ -64,9 +64,9 @@ The guard reads one JSON object on stdin (`tool_name`, `tool_input`, `cwd`, `per
 | `G-CONNECTOR` | Calls to external connector tools (mail, calendar, drive, docs and similar MCP connectors) | deny | an MCP mail-send call |
 | `G-INSTALL` | Installing system tools or global packages (`brew`, `apt`, `npm -g`, `corepack enable`) | ask | `brew install redis` |
 | `G-WORKTREE` | Writing or running git inside **another** agent's worktree | deny for subagents, ask for the main session | a subagent editing a sibling worktree |
-| `G-REVIEWER` | Reviewer: Bash outside a read-only allowlist, redirects, `--fix`, `-u`, `node -e`, any Edit/Write | deny | reviewer running `node -e ...` |
-| `G-DASHBOARD` | Requests to the dashboard API that saves settings, any use of its token header; starting the dashboard server with `--allow-writes` | In shell commands (Bash, Monitor). API and token: deny for every agent; starting: deny for subagents, ask in the main session | `node scripts/harness/dashboard/server.mjs --allow-writes` |
-| `G-FAIL` | Invalid JSON, missing command text, nesting too deep, any internal exception, bad config | deny | `{not json` |
+| `G-REVIEWER` | Reviewer: shell commands (Bash, PowerShell) outside a read-only allowlist, redirects, `--fix`, `-u`, `node -e`, any Edit/Write | deny | reviewer running `node -e ...` |
+| `G-DASHBOARD` | Requests to the dashboard API that saves settings, any use of its token header; starting the dashboard server with `--allow-writes` | In shell commands (Bash, PowerShell, Monitor). API and token: deny for every agent; starting: deny for subagents, ask in the main session | `node scripts/harness/dashboard/server.mjs --allow-writes` |
+| `G-FAIL` | Invalid JSON, missing command text, nesting too deep, any internal exception, bad config; a command that changes more than 3000 files by name, or takes more than 5 seconds to check | deny | `{not json` |
 
 Normal development is not blocked: `git status`, `git commit`, package-manager test commands, `ls`, `docker compose version`, `rm -rf node_modules`, reading `.env.example`.
 
@@ -76,7 +76,7 @@ Normal development is not blocked: `git status`, `git commit`, package-manager t
 flowchart TD
   S["PreToolUse: JSON on stdin"] --> P{"Valid JSON with tool_name?"}
   P -- "no" --> F["deny G-FAIL, exit 2"]
-  P -- "yes" --> E["evaluate: Bash by segments, file tools by path"]
+  P -- "yes" --> E["evaluate: shell commands by segments, file tools by path"]
   E -- "exception" --> F
   E --> R{"strictest decision among rules"}
   R -- "deny" --> D["stderr: blocked by guard [G-*], exit 2"]
@@ -105,7 +105,7 @@ The **gate's Stop hook is the opposite on purpose**: it fails open on its own in
 Two independent locks, both [TECH]:
 
 1. The agent file lists `tools: Read, Grep, Glob, Bash` and `disallowedTools: Edit, Write, NotebookEdit`. The platform removes editing tools.
-2. `G-REVIEWER` (keyed on `agents.reviewerType`) restricts Bash to an allowlist: `git diff/log/show/status`, `rg`/`grep`/`cat`/`ls`, the project's lint/typecheck/test commands, `node --test`, and read-only tracker commands. Redirects, `--fix`, `-u`, `sort -o`, `git -c` and `node -e` are rejected.
+2. `G-REVIEWER` (keyed on `agents.reviewerType`) restricts shell commands (Bash and PowerShell) to an allowlist: `git diff/log/show/status`, `rg`/`grep`/`cat`/`ls`, the project's lint/typecheck/test commands, `node --test`, and read-only tracker commands. Redirects, `--fix`, `-u`, `sort -o`, `git -c` and `node -e` are rejected.
 
 The reviewer gets the diff as **data**; it has a fresh context, so it did not see how the code was written. Caveat: reviewer and implementer are the same model family, so blind spots can correlate. Mitigate with a different model tier for review, security-specific review for risky changes, and CI checks.
 
@@ -127,6 +127,8 @@ Why: in testing, an `ask` returned by a hook in `auto` mode was resolved by a cl
 |---|---|---|
 | Runtime-built commands | `X=ss; ${X}h host` | Not detected by text analysis. Platform `deny` patterns for `ssh` catch the plain form only. Use container or network isolation for real protection |
 | Code in files | `node script.js` where the script calls `exec("ssh ...")` | Review scripts before running; `G-INDIRECT` asks for common wrappers; reviewer reads diffs |
+| Unusual PowerShell spellings | `if ($(Write-Host $env:API_KEY)) { 1 }`, `$x.RemoveAll('src')`, `$fso.MoveFolder('src','x')` | The rules know the common cmdlets, .NET calls and expressions. Other method calls count as reading and writing their arguments; methods that look like work with text and collections pass |
+| A harness path in a PowerShell variable | `$p = '.claude/settings.json'; Set-Content $p 'x'` | Not detected: variables are not followed in general. The same form with a secret file (`$p = '.env'; gc $p`) is denied. Look at `git diff` of `.claude/` before merging |
 | String assembly in interpreters | `node -e "require('child_process')..."` | `G-SECRET`/`G-INDIRECT` catch common shapes; unknown shapes pass |
 | Brace expansion, unusual wrappers | tools outside the known wrapper list | Add rules + tests when found |
 | `grep -r` over a secret tree | Would return secret values | Denied in every mode; search with explicit excludes or a narrower path |
@@ -181,4 +183,4 @@ What this does not cover:
 
 - **Other programs of the same user.** They can read the project files directly and connect to the port. The dashboard does not protect against malware on the computer.
 - **An agent that reads the owner's terminal,** or a log the owner saved it to. Start the write mode in a separate terminal, never through an agent, and stop it when you are done.
-- **Bypasses of the guard** from section 8 apply to `G-DASHBOARD` too. It checks shell commands only: browser tools (MCP) and code in files are not caught, and calls of the `PowerShell` tool do not reach the guard with the shipped `settings.json`. The token is the main protection, the rule is the second one.
+- **Bypasses of the guard** from section 8 apply to `G-DASHBOARD` too. It checks shell commands only: browser tools (MCP) and code in files are not caught. The token is the main protection, the rule is the second one.
