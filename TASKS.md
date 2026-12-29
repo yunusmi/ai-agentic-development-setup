@@ -9,7 +9,7 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-052 | Обновить README и остальную документацию с учётом дашборда | docs | D-031, D-051 | 🟡 IN_PROGRESS |  |  |
+| D-052 | Обновить README и остальную документацию с учётом дашборда | docs | D-031, D-051 | 🔍 IN_REVIEW | links resolve; every statement compared with the code by the reviewer |  |
 
 Closed: 26 — `tasks.mjs render --scope all`
 

@@ -1202,13 +1202,15 @@
         "docs/multi-agent.md",
         "docs/quality-gate.md"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "README (EN и RU): дашборд и журнал событий на схеме установки, в команде установки и в разделе о волнах",
         "Архитектура, внедрение, конфигурация, FAQ, multi-agent, quality gate и расход токенов описывают дашборд, журнал и ping там, где это нужно читателю",
         "Каждое утверждение сверено с кодом, ссылки не сломаны"
       ],
-      "evidence": [],
+      "evidence": [
+        "links resolve; every statement compared with the code by the reviewer"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
