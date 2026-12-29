@@ -5,7 +5,7 @@
 Автор — **Юнус Ашыров** ([@yunusmi](https://github.com/yunusmi)) · MIT · English version: [README.md](README.md)
 
 ```bash
-cd /путь/к/вашему/репозиторию && npx github:yunusmi/ai-agentic-development-setup --with-ci --with-qa
+cd /путь/к/вашему/репозиторию && npx github:yunusmi/ai-agentic-development-setup --with-ci --with-qa --with-dashboard
 ```
 
 ---
@@ -80,6 +80,7 @@ flowchart TB
 - `tasks.mjs` следит за планом: задачу нельзя начать, пока не закрыты зависимости, два агента не могут владеть одними файлами, число одновременных агентов ограничено.
 - Каждый агент работает **в своём git worktree и ветке**; guard не даёт ему писать в чужой worktree; перед слиянием `check-diff` проверяет, что агент не вышел за свои файлы.
 - `roadmap.json` — единственный источник правды; человекочитаемый `TASKS.md` **генерируется автоматически** после каждого изменения.
+- [Дашборд](docs/dashboard.md) (по желанию) показывает волну вживую: кто над чем работает, кто замолчал, что ждёт вас.
 
 ### Экономия токенов: своя модель под каждую работу
 
@@ -156,11 +157,13 @@ flowchart TB
       SK["skills/<br/>7 процедур"]
       RU["rules/<br/>правила по путям"]
       TK["tasks/roadmap.json<br/>источник правды"]
+      EV["state/events.jsonl<br/>журнал событий"]
     end
     subgraph SH["scripts/harness/"]
       GT["gate.mjs<br/>quality gate"]
       TS["tasks.mjs<br/>CLI трекера"]
       US["usage.mjs<br/>учёт токенов"]
+      DB["dashboard/<br/>локальный веб-интерфейс (по желанию)"]
     end
     QAK["e2e/ · qa/ios · qa/android<br/>(QA-наборы по желанию)"]
     CI[".github/workflows/<br/>(CI по желанию)"]
@@ -168,6 +171,8 @@ flowchart TB
   TK -->|render| TM
   HK -.->|читает| CF
   GT -.->|читает| CF
+  HK & GT & TS -.->|дописывают| EV
+  DB -.->|читает| EV & TK
 ```
 
 | Компонент | Куда ставится | Что делает |
@@ -195,7 +200,7 @@ flowchart TB
 # Вариант A: прямо с GitHub внутри вашего репозитория (по умолчанию --target = текущий репозиторий)
 cd /путь/к/вашему/репозиторию
 npx github:yunusmi/ai-agentic-development-setup --dry-run   # сначала посмотреть план
-npx github:yunusmi/ai-agentic-development-setup --with-ci --with-qa
+npx github:yunusmi/ai-agentic-development-setup --with-ci --with-qa --with-dashboard
 
 # Вариант B: клонировать и указать установщику ваш репозиторий
 git clone https://github.com/yunusmi/ai-agentic-development-setup.git

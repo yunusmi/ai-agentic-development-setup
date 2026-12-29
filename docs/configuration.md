@@ -85,7 +85,7 @@ Empty lists mean the rule is inactive, except the built-in `composeFiles` defaul
 
 | Key | Type | Default | Effect |
 |---|---|---|---|
-| `agents.reviewerType` | string | `"reviewer"` | `G-REVIEWER` applies to calls whose `agent_type` equals this value: Bash only from a read-only allowlist, no redirects, no Edit/Write |
+| `agents.reviewerType` | string | `"reviewer"` | `G-REVIEWER` applies to calls whose `agent_type` equals this value: shell commands (Bash, PowerShell) only from a read-only allowlist, no redirects, no Edit/Write |
 
 If you rename the reviewer agent file, change this key as well, otherwise the reviewer loses its Bash allowlist.
 
@@ -152,9 +152,9 @@ Safety nets that are not configurable:
 - **`ask`**: the human confirms (or, in `auto`/`dontAsk`, the guard converts it to deny where it implements the same rule). The shipped list covers `git push*`, `reset --hard`, `clean`, `branch -D`, `worktree remove`, and edits of the harness itself (`.claude/settings*`, hooks, agents, skills, rules, state, roadmap, `scripts/harness/**`).
 - **`allow`** is intentionally empty: what is not denied or asked is decided by the permission mode.
 - **`disableBypassPermissionsMode: "disable"`** removes the "skip all permission checks" mode for the project.
-- **Hook entries**: the guard runs on `PreToolUse` with `timeout` 10 s and `onFailure: "block"`; the gate runs on `Stop`, `SubagentStop` and `SubagentStart`. Hook commands use `${CLAUDE_PROJECT_DIR}` so they work from worktrees.
+- **Hook entries**: the guard runs on `PreToolUse` (shell tools `Bash`, `PowerShell` and `Monitor`, file and search tools, MCP tools) with `timeout` 10 s and `onFailure: "block"`; the gate runs on `Stop`, `SubagentStop` and `SubagentStart`. Hook commands use `${CLAUDE_PROJECT_DIR}` so they work from worktrees.
 
-Static `deny` patterns match text and miss compound commands (`cd x && git push origin main`); that is why the guard exists. Keep both.
+Static `deny` patterns match text and miss compound commands (`cd x && git push origin main`); that is why the guard exists. Keep both. For shell commands the shipped lists have only `Bash(...)` patterns: for the `PowerShell` tool the guard is the only shipped check of the command text.
 
 Edit the lists to fit your stack, for example add `Read(**/secrets/**)` or `Bash(kubectl delete*)`. Deny patterns that match nothing are harmless.
 
@@ -175,6 +175,10 @@ Advice: add `.claude/settings.local.json` to `.gitignore`; never put secrets in 
 | `HARNESS_CONFIG` | guard, scripts | Absolute path to an alternative config file; for tests. Scripts need `HARNESS_ALLOW_CONFIG_OVERRIDE=1` too |
 | `HARNESS_ALLOW_CONFIG_OVERRIDE` | scripts | `1` allows `HARNESS_CONFIG` in scripts |
 | `CLAUDE_PROJECT_DIR` | guard, hook commands | Project root, provided by Claude Code |
+
+## Changing settings from the dashboard
+
+The [dashboard](dashboard.md#saving-settings) can change four things: the `model` of a role, `limits.maxConcurrentAgents`, `limits.retryBudget` and `gate.workspaceTasks`. The owner has to start it with `--allow-writes` and paste the token from the terminal. Everything else in this document is edited by hand.
 
 ## Changing configuration safely
 

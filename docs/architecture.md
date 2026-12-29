@@ -14,11 +14,13 @@
 | Component | Files (installed) | Type | Runs when |
 |---|---|---|---|
 | Permissions | `.claude/settings.json` (`permissions`) | [TECH] | Before every tool call, evaluated by Claude Code |
-| Guard | `.claude/hooks/guard.mjs`, `hooks/lib/{policy,shell,config}.mjs` | [TECH] | `PreToolUse` for Bash, Monitor, Read, Edit, Write, NotebookEdit, Grep, Glob and MCP tools |
+| Guard | `.claude/hooks/guard.mjs`, `hooks/lib/{policy,shell,config}.mjs` | [TECH] | `PreToolUse` for Bash, PowerShell, Monitor, Read, Edit, Write, NotebookEdit, Grep, Glob and MCP tools |
 | Config | `.claude/harness.config.json` | data | Loaded by the guard and by scripts (separate loaders, no cross imports) |
 | Gate | `scripts/harness/gate.mjs` | [TECH] | Manually (`run`), on `Stop` and `SubagentStop` (`stop-hook`), on `SubagentStart` |
 | Tracker | `scripts/harness/tasks.mjs`, `lib/tasks-core.mjs`, `.claude/tasks/roadmap.json` | [TECH] | Invoked by the orchestrator |
 | Usage meter | `scripts/harness/usage.mjs` | tool | On demand |
+| Event journal | `.claude/state/events.jsonl`; `scripts/harness/lib/events.mjs`, `.claude/hooks/lib/event-log.mjs` | data, best effort | Appended by the guard, the gate, the tracker and the dashboard |
+| Dashboard (optional) | `scripts/harness/dashboard/` | tool; its write protection is [TECH] | Started by the owner, see [dashboard.md](dashboard.md) |
 | Agents | `.claude/agents/*.md` | [TECH] for tool allowlists and model, [LLM] for the prompt body | When an agent is spawned |
 | Skills / rules / CLAUDE.md | `.claude/skills`, `.claude/rules`, `CLAUDE.md` | [LLM] | Loaded by the model by trigger or path |
 
@@ -59,7 +61,7 @@ sequenceDiagram
 Notes:
 
 - Permissions and the guard are independent layers. Both apply to a call and a deny from either wins; do not rely on a strict ordering between them. A guard `deny` applies in every permission mode.
-- For Bash the guard splits the command into segments (pipes, `&&`, `;`, subshells, `bash -c` payloads) and takes the **strictest** decision among them.
+- For Bash and PowerShell the guard splits the command into segments (pipes, `&&`, `;`, subshells, `bash -c` payloads) and takes the **strictest** decision among them.
 - Exit code 2 plus a message on stderr is how a hook blocks a call; an `ask` is a JSON object on stdout with exit 0.
 
 ## Data flow of a task
@@ -115,6 +117,24 @@ flowchart TB
 
 The first step inside a worktree agent is creating a feature branch from the integration branch, because a freshly created agent worktree starts from the repository's default branch, not from your integration branch.
 
+## Event journal and dashboard
+
+```mermaid
+flowchart LR
+  GD["guard.mjs"] -->|"deny, ask, heartbeat"| EV["events.jsonl"]
+  GT["gate.mjs"] -->|"runs, blocks, agent start and stop"| EV
+  TS["tasks.mjs"] -->|"claim, status, ping"| EV
+  EV --> ST["dashboard: state.mjs"]
+  RM["roadmap.json, gate.json, agents/*.md, config"] --> ST
+  GI["git: worktrees, branches, files"] --> ST
+  ST --> SV["server.mjs on 127.0.0.1"]
+  US["Claude Code transcripts"] -->|"usage.mjs"| SV
+  SV -->|"state and live stream"| UI["browser"]
+  UI -->|"settings: only with --allow-writes and the token"| SV
+```
+
+The journal is an observer: a failure to write it never changes a decision of the guard or the gate, and nothing in the harness makes a decision from it. The dashboard uses the tracker logic of `lib/tasks-core.mjs` and has no tracker rules of its own. Agent worktrees write to the journal of the main checkout, so one server sees all of them.
+
 ## Layers and who owns them
 
 ```mermaid
@@ -142,7 +162,7 @@ Template repository (no leading dots, so nothing activates inside the template):
 ```
 bin/install.mjs
 harness/claude/{settings.json, harness.config.json, hooks/, agents/, skills/, rules/, tasks/}
-harness/scripts/{gate,tasks,usage}.mjs, lib/, tests/
+harness/scripts/{gate,tasks,usage}.mjs, lib/, tests/, dashboard/
 harness/CLAUDE.md
 harness/github/workflows/
 docs/
@@ -153,10 +173,11 @@ Installed project:
 ```
 .claude/{settings.json, harness.config.json, hooks/, agents/, skills/, rules/, tasks/, state/}
 scripts/harness/{gate,tasks,usage}.mjs, lib/, tests/
+scripts/harness/dashboard/    (with --with-dashboard)
 CLAUDE.md
 .github/workflows/            (with --with-ci)
 ```
 
-`.claude/state/` holds runtime state such as the last gate result (`gate.json`). Add it to `.gitignore`.
+`.claude/state/` holds runtime state such as the last gate result (`gate.json`) and the event journal (`events.jsonl`). Add it to `.gitignore`.
 
 Tests import code by paths relative to themselves, so they work in both layouts.

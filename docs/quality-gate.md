@@ -33,6 +33,8 @@ The root package is the workspace. `packageManager: "none"` means no JS checks a
 
 A table per check (name, ok/skipped/failed, note) and a final verdict. The result is written to `.claude/state/gate.json` with: `ok`, `fingerprint`, `head`, `at`, the list of checks, and a `fake` flag for test runners. The file also stores a `configHash`: a `VERIFIED` proof is bound to the config it was made with, and a proof produced under a different config is refused. `VERIFIED` in the tracker reads this file ([multi-agent.md](multi-agent.md)).
 
+Every run is also appended, best effort, to the event journal (`.claude/state/events.jsonl`: check names and outcomes, never their output), together with the moments when the Stop hook did not let an agent finish. The [dashboard](dashboard.md) shows this history. The journal is not a proof: only `gate.json` is.
+
 ## Fingerprint
 
 A SHA-256 over the sorted list of changed, non-ignored files and their content hashes (deleted files and non-files are recorded as markers). Consequences:
@@ -53,7 +55,7 @@ When the main session or a subagent tries to finish:
 6. **Budget:** by default at most 2 blocks per code fingerprint and 4 per session (counted separately for the main session and each subagent). After that the hook allows the stop and emits a visible escalation message, so a stuck agent hands the problem to a human instead of looping.
 7. **Fail-open on internal errors** of the hook itself: a bug in the gate must not trap a session. (An invalid config is different: it is surfaced as a hook error so it gets fixed.)
 
-State lives in `.claude/state/` (`gate.json`, `gate-stops.json`, `agent-start/`); add the directory to `.gitignore`.
+State lives in `.claude/state/` (`gate.json`, `gate-stops.json`, `agent-start/`, `heartbeat/`, `events.jsonl`, `events.1.jsonl`); add the directory to `.gitignore`.
 
 ## Code-quality checklist (for the skill)
 
