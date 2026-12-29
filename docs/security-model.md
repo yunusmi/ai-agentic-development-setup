@@ -66,7 +66,7 @@ The guard reads one JSON object on stdin (`tool_name`, `tool_input`, `cwd`, `per
 | `G-WORKTREE` | Writing or running git inside **another** agent's worktree | deny for subagents, ask for the main session | a subagent editing a sibling worktree |
 | `G-REVIEWER` | Reviewer: shell commands (Bash, PowerShell) outside a read-only allowlist, redirects, `--fix`, `-u`, `node -e`, any Edit/Write | deny | reviewer running `node -e ...` |
 | `G-DASHBOARD` | Requests to the dashboard API that saves settings, any use of its token header; starting the dashboard server with `--allow-writes` | In shell commands (Bash, PowerShell, Monitor). API and token: deny for every agent; starting: deny for subagents, ask in the main session | `node scripts/harness/dashboard/server.mjs --allow-writes` |
-| `G-FAIL` | Invalid JSON, missing command text, nesting too deep, any internal exception, bad config | deny | `{not json` |
+| `G-FAIL` | Invalid JSON, missing command text, nesting too deep, any internal exception, bad config; a command that changes more than 3000 files by name, or takes more than 5 seconds to check | deny | `{not json` |
 
 Normal development is not blocked: `git status`, `git commit`, package-manager test commands, `ls`, `docker compose version`, `rm -rf node_modules`, reading `.env.example`.
 
@@ -127,6 +127,7 @@ Why: in testing, an `ask` returned by a hook in `auto` mode was resolved by a cl
 |---|---|---|
 | Runtime-built commands | `X=ss; ${X}h host` | Not detected by text analysis. Platform `deny` patterns for `ssh` catch the plain form only. Use container or network isolation for real protection |
 | Code in files | `node script.js` where the script calls `exec("ssh ...")` | Review scripts before running; `G-INDIRECT` asks for common wrappers; reviewer reads diffs |
+| Unusual PowerShell spellings | `if ($(Write-Host $env:API_KEY)) { 1 }`, `$x.RemoveAll('src')`, `$fso.MoveFolder('src','x')` | The rules know the common cmdlets, .NET calls and expressions. Other method calls count as reading and writing their arguments; methods that look like work with text and collections pass |
 | String assembly in interpreters | `node -e "require('child_process')..."` | `G-SECRET`/`G-INDIRECT` catch common shapes; unknown shapes pass |
 | Brace expansion, unusual wrappers | tools outside the known wrapper list | Add rules + tests when found |
 | `grep -r` over a secret tree | Would return secret values | Denied in every mode; search with explicit excludes or a narrower path |
