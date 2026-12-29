@@ -1202,20 +1202,32 @@
         "docs/multi-agent.md",
         "docs/quality-gate.md"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "README (EN и RU): дашборд и журнал событий на схеме установки, в команде установки и в разделе о волнах",
         "Архитектура, внедрение, конфигурация, FAQ, multi-agent, quality gate и расход токенов описывают дашборд, журнал и ping там, где это нужно читателю",
         "Каждое утверждение сверено с кодом, ссылки не сломаны"
       ],
       "evidence": [
-        "links resolve; every statement compared with the code by the reviewer"
+        "links resolve; every statement compared with the code by the reviewer",
+        "docs only, gate GREEN on the same code"
       ],
-      "review": null,
+      "review": "independent review: APPROVE",
       "blockers": [],
       "retries": 0,
       "claimedBy": "docs",
-      "claimedAt": "2026-12-29T09:51:43.426Z"
+      "claimedAt": "2026-12-29T09:51:43.426Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "ca2c30a49b40c0489ccdf001e9b464678ec4d82d204e88d2bee5629526d46e6c",
+          "head": "536a7fbab69151129654e1e5a1038c90ad797b73",
+          "at": "2026-12-29T09:51:42.459Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE",
+        "skipped": [],
+        "at": "2026-12-29T09:51:45.437Z"
+      }
     }
   ]
 }

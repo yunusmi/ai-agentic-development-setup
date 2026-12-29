@@ -5,13 +5,9 @@
 
 **Status legend:** ⬜ TODO · 🟡 IN_PROGRESS · 🔍 IN_REVIEW · ♻️ CHANGES_REQUESTED · ✅ VERIFIED · ⚙️ CONFIGURED · ⛔ BLOCKED · ❌ FAILED · ➖ NOT_APPLICABLE
 
-## Phase 5 — Поставка
+No open tasks.
 
-| ID | Task | Agent | Depends on | Status | Evidence | Blocker |
-|---|---|---|---|---|---|---|
-| D-052 | Обновить README и остальную документацию с учётом дашборда | docs | D-031, D-051 | 🔍 IN_REVIEW | links resolve; every statement compared with the code by the reviewer |  |
-
-Closed: 26 — `tasks.mjs render --scope all`
+Closed: 27 — `tasks.mjs render --scope all`
 
 ## Open questions
 
