@@ -128,6 +128,7 @@ Why: in testing, an `ask` returned by a hook in `auto` mode was resolved by a cl
 | Runtime-built commands | `X=ss; ${X}h host` | Not detected by text analysis. Platform `deny` patterns for `ssh` catch the plain form only. Use container or network isolation for real protection |
 | Code in files | `node script.js` where the script calls `exec("ssh ...")` | Review scripts before running; `G-INDIRECT` asks for common wrappers; reviewer reads diffs |
 | Unusual PowerShell spellings | `if ($(Write-Host $env:API_KEY)) { 1 }`, `$x.RemoveAll('src')`, `$fso.MoveFolder('src','x')` | The rules know the common cmdlets, .NET calls and expressions. Other method calls count as reading and writing their arguments; methods that look like work with text and collections pass |
+| A harness path in a PowerShell variable | `$p = '.claude/settings.json'; Set-Content $p 'x'` | Not detected: variables are not followed in general. The same form with a secret file (`$p = '.env'; gc $p`) is denied. Look at `git diff` of `.claude/` before merging |
 | String assembly in interpreters | `node -e "require('child_process')..."` | `G-SECRET`/`G-INDIRECT` catch common shapes; unknown shapes pass |
 | Brace expansion, unusual wrappers | tools outside the known wrapper list | Add rules + tests when found |
 | `grep -r` over a secret tree | Would return secret values | Denied in every mode; search with explicit excludes or a narrower path |
