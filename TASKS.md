@@ -9,7 +9,7 @@
 
 | ID | Task | Agent | Depends on | Status | Evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-051 | Guard: пути Windows с обратными слэшами и командлеты PowerShell | backend | D-022 | 🟡 IN_PROGRESS |  |  |
+| D-051 | Guard: пути Windows с обратными слэшами и командлеты PowerShell | backend | D-022 | 🔍 IN_REVIEW | hook tests 2172 pass; comparison with the previous guard on 27404 PowerShell and 6840 Bash commands |  |
 
 ## Phase 5 — Поставка
 

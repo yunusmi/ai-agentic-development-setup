@@ -1152,14 +1152,16 @@
         "CHANGELOG.md",
         "docs/security-model.md"
       ],
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "acceptance": [
         "PowerShell: Get-Content секрета, запись в .claude/settings.json и в чужой worktree, Remove-Item корня проекта с путями через обратный слэш дают то же решение, что и через прямой",
         "Bash: то же для путей в двойных кавычках",
         "Вызовы инструмента PowerShell доходят до guard: PowerShell есть в matcher PreToolUse (решение владельца 25.12.2026)",
         "существующие тесты guard и adversarial зелёные"
       ],
-      "evidence": [],
+      "evidence": [
+        "hook tests 2172 pass; comparison with the previous guard on 27404 PowerShell and 6840 Bash commands"
+      ],
       "review": null,
       "blockers": [],
       "retries": 0,
