@@ -56,4 +56,4 @@ It reads local transcripts under `~/.claude/projects/<slug>/` and reports numeri
 
 ## Suggested review cadence
 
-Monthly: run `usage.mjs --by agent` and `--by model`; look for agents with high turns and low output (looping), unexpected model usage, and skills that are never called (description does not trigger).
+Monthly: run `usage.mjs --by agent` and `--by model`, or open the usage screen of the [dashboard](dashboard.md) (agents and models only); look for agents with high turns and low output (looping) and unexpected model usage. Then run `usage.mjs --by skill` and look for skills that are never called (description does not trigger).

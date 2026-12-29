@@ -19,7 +19,7 @@ git status
 
 Read the dry-run output first. Existing files are kept unless you pass `--force`. If your repo already has `CLAUDE.md`, the installer writes the template next to it as `CLAUDE.harness.md` instead of overwriting; merge it by hand (step 4) and delete the file. The installer also refuses symlinked destinations and paths outside the target, and re-running it is idempotent.
 
-Add `--with-ci` only when you are ready to run the review workflow in GitHub Actions.
+Add `--with-ci` only when you are ready to run the review workflow in GitHub Actions. Add `--with-dashboard` for the local web page ([dashboard.md](dashboard.md)); it can also be added later.
 
 ## 2. Run the bundled tests
 
@@ -66,11 +66,11 @@ If a normal command is blocked, see "Recovery" below.
 
 | Stage | Do | Exit criterion |
 |---|---|---|
-| 1. Observe | Install, keep your usual permission mode (`default`), run the tests, use Claude Code as usual | No unexpected blocks for a few days; list of false positives collected |
+| 1. Observe | Install, keep your usual permission mode (`default`), run the tests, use Claude Code as usual | No unexpected blocks for a few days; list of false positives collected (the Guard screen of the dashboard shows the recent actions that the guard denied or asked about) |
 | 2. Tune | Adjust config (hosts, globs, `allowFiles`); fix agent definitions | False positives resolved by config, not by weakening the guard |
 | 3. Gate | Run `node scripts/harness/gate.mjs run` manually; fix uncovered-path reports; then rely on the Stop hook | Gate green on a known-good branch; "uncovered paths" understood |
 | 4. Tracker | Migrate open work into `.claude/tasks/roadmap.json` (start with 5-10 tasks, not the whole backlog) | `tasks.mjs validate` passes; the team uses `claim` and `set` |
-| 5. Parallel | Use worktree agents for independent tasks; enforce `check-diff` before merge | A real wave completed with zero merge conflicts |
+| 5. Parallel | Use worktree agents for independent tasks; enforce `check-diff` before merge; watch the wave in the dashboard | A real wave completed with zero merge conflicts |
 | 6. Reviewer | Require reviewer verdict before `VERIFIED` | Every closed task has a `review` note and gate proof |
 
 Do not enable autonomous modes (`auto`, `dontAsk`) until stages 1-3 are stable; see the permission-mode table in [security-model.md](security-model.md).
@@ -87,7 +87,8 @@ Do not enable autonomous modes (`auto`, `dontAsk`) until stages 1-3 are stable; 
 
 - Treat `.claude/settings.json`, `.claude/hooks/**`, `scripts/harness/**` as protected: edits require confirmation by design.
 - Re-run the harness tests in CI.
-- Review `usage.mjs` output monthly ([model-routing.md](model-routing.md)).
+- Review `usage.mjs` output monthly ([model-routing.md](model-routing.md)); the usage screen of the dashboard shows today, 7 days and all time.
+- When upgrading, compare the hooks in your `.claude/settings.json` with the shipped ones: a new entry (for example `PowerShell` in the guard matcher) is not merged automatically, and without it that tool is not checked. Without `--force` the installer keeps a differing `.claude/settings.json` and writes the shipped version to `.claude/settings.harness.json`, but only if that file does not exist yet, so delete an old `settings.harness.json` before the upgrade. With `--force`, `settings.json` itself is replaced.
 - When you find a bypass or a false positive, add a test case first, then change the rule.
 
 ## Recovery: the guard blocks everything

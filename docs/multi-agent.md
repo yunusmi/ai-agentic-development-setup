@@ -49,6 +49,7 @@ Run from the repository root: `node scripts/harness/tasks.mjs <command>`. `--fil
 | `ready` | Tasks that could be claimed now: deps closed, slot free, no ownership conflict |
 | `claim <id> --agent <name>` | `TODO` to `IN_PROGRESS` under a lock; refused with a reason if not ready |
 | `set <id> <status> [--evidence ..] [--blocker ..] [--review ..] [--waive-gate "reason"] [--reset-retries]` | Transition per the allowed table |
+| `ping <id> --agent <name> [--runner codex]` | A sign of life for the [dashboard](dashboard.md); writes only to the event journal, the roadmap is not changed |
 | `owner <path>` | Which task owns a path |
 | `check-diff <id> [--base <ref>]` | Files changed by the task (committed, uncommitted, untracked) must all match its `owns` |
 | `add` | Create a task from the command line (see `tasks.mjs` usage for fields); refreshes the snapshot |
@@ -70,6 +71,10 @@ Each parallel agent runs with `isolation: worktree`: its own directory and branc
 - Never `git stash` in a multi-worktree repository: `refs/stash` is shared (denied by the harness).
 - Do not switch the main checkout to branches that lack `.claude/settings.json`; use a worktree.
 - Shared resources (database, cache, ports) are **not** isolated by worktrees. Give each agent its own database name, cache index and port, or serialize those tasks.
+
+## Watching a wave
+
+The optional [dashboard](dashboard.md) shows the wave while it runs: agents with their last signal, tasks by status, the graph with the critical path, overlapping `owns`, gate runs and guard decisions. An `IN_PROGRESS` task without any signal for 10 minutes is marked as silent. Signals come from the hooks, commits in the `feat/<task id>-...` branch and changed files in its worktree; agents of other tools send `tasks.mjs ping`. It only shows: claiming, merging and verdicts stay with the orchestrator.
 
 ## Integration
 

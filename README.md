@@ -5,7 +5,7 @@
 Created by **Yunus Ashyrov** ([@yunusmi](https://github.com/yunusmi)) · MIT · Русская версия: [README.ru.md](README.ru.md)
 
 ```bash
-cd /path/to/your/repo && npx github:yunusmi/ai-agentic-development-setup --with-ci --with-qa
+cd /path/to/your/repo && npx github:yunusmi/ai-agentic-development-setup --with-ci --with-qa --with-dashboard
 ```
 
 ---
@@ -80,6 +80,7 @@ flowchart TB
 - `tasks.mjs` enforces the plan: a task can't start while its dependencies are open, two agents can't own the same files, the number of concurrent agents is capped.
 - Every agent works in **its own git worktree and branch**; the guard stops it from writing into another agent's worktree; `check-diff` verifies it stayed inside its files before merging.
 - `roadmap.json` is the single source of truth; a human-readable `TASKS.md` is **generated automatically** after every change.
+- The optional [dashboard](docs/dashboard.md) shows the wave live: who works on what, who went silent, what waits for you.
 
 ### Token economy: the right model for each job
 
@@ -156,11 +157,13 @@ flowchart TB
       SK["skills/<br/>7 procedures"]
       RU["rules/<br/>per-path conventions"]
       TK["tasks/roadmap.json<br/>source of truth"]
+      EV["state/events.jsonl<br/>event journal"]
     end
     subgraph SH["scripts/harness/"]
       GT["gate.mjs<br/>quality gate"]
       TS["tasks.mjs<br/>tracker CLI"]
       US["usage.mjs<br/>token meter"]
+      DB["dashboard/<br/>local web UI (optional)"]
     end
     QAK["e2e/ · qa/ios · qa/android<br/>(optional QA kits)"]
     CI[".github/workflows/<br/>(optional CI)"]
@@ -168,6 +171,8 @@ flowchart TB
   TK -->|render| TM
   HK -.->|reads| CF
   GT -.->|reads| CF
+  HK & GT & TS -.->|append| EV
+  DB -.->|reads| EV & TK
 ```
 
 | Component | Installed to | What it does |
@@ -195,7 +200,7 @@ Requirements: [Claude Code](https://claude.com/claude-code), Node.js 18+, git. N
 # Option A: straight from GitHub, inside your repo (default --target = the repo you are in)
 cd /path/to/your/repo
 npx github:yunusmi/ai-agentic-development-setup --dry-run   # see the plan first
-npx github:yunusmi/ai-agentic-development-setup --with-ci --with-qa
+npx github:yunusmi/ai-agentic-development-setup --with-ci --with-qa --with-dashboard
 
 # Option B: clone, then point the installer at your repo
 git clone https://github.com/yunusmi/ai-agentic-development-setup.git
