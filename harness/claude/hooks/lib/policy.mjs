@@ -229,6 +229,7 @@ function globToRegExp(glob) {
  */
 function isSecretShellGlob(piece, dir, dots = false) {
   if (!/[*?[]/.test(piece)) return false;
+  tick();
   const name = norm(piece).slice(norm(piece).lastIndexOf('/') + 1);
   const parent = norm(piece).includes('/') ? norm(piece).slice(0, norm(piece).lastIndexOf('/')) : '.';
   if (!/[*?[]/.test(parent)) {
@@ -277,6 +278,13 @@ const SECRET_SCAN_DEPTH = 8;
 // Directories we do not descend into (heavy/generated): otherwise the scan would hit the hook timeout (10 s, onFailure: block).
 const SCAN_SKIP = new Set(['node_modules', '.git', '.turbo', '.next', 'build', 'dist', '.gradle', 'Pods', 'DerivedData', 'coverage']);
 const SCAN_BUDGET_MS = 3000;
+// The hook itself is stopped after 10 s, and a stopped hook is a skipped guard: a call that needs longer is denied here.
+const CALL_BUDGET_MS = 5000;
+const LATE = new Error('the check takes too long');
+let callDeadline = Infinity;
+const tick = () => {
+  if (performance.now() > callDeadline) throw LATE;
+};
 
 /**
  * Secret files in a tree (up to SECRET_SCAN_DEPTH levels) — relative paths, by name only.
@@ -284,6 +292,7 @@ const SCAN_BUDGET_MS = 3000;
  * exceeding the SCAN_BUDGET_MS time budget marks the scan as incomplete (truncated).
  */
 function secretFilesIn(abs, depth = 0, rel = '', state = null) {
+  tick();
   const st = state ?? {};
   st.limit ??= 1;
   st.deadline ??= Date.now() + SCAN_BUDGET_MS;
@@ -854,6 +863,14 @@ export function isHarnessPath(p, dir) {
 
 const MAX_WRITE_TARGETS = 3000;
 
+/** The files a PowerShell expression may mean: `[string] 'x'`, `[IO.Path]::Combine($PWD,'x')`, `x.FullName`, `x.Trim()`. */
+function psNames(x) {
+  if (x.length > 2000 || !/['".]/.test(x)) return [x];
+  const quoted = [...x.matchAll(/'([^']*)'|"([^"]*)"/g)].map((m) => m[1] ?? m[2]).filter(Boolean);
+  const plain = x.replace(/(\.(fullname|path|providerpath|pspath|tostring|trim|trimstart|trimend|tolower|toupper|normalize)(\(\))?)+$/i, '');
+  return plain === x ? [x, ...quoted] : [x, plain, ...quoted];
+}
+
 /** Write targets of a simple command (redirects, tee, sed -i, mv/cp/rm/...). */
 function writeTargets(seg) {
   const t = [];
@@ -886,7 +903,7 @@ function writeTargets(seg) {
     for (const x of rest) for (const piece of x.split(/['"`\s(),]+/)) if (isHarnessPath(piece)) t.push(piece);
   if (['node', 'python', 'python3', 'ruby', 'perl', 'deno', 'bun', 'sh', 'bash', 'zsh'].includes(b))
     for (const hd of seg.heredocs) for (const piece of (hd.body ?? '').split(/['"`\s(),;=]+/)) if (isHarnessPath(piece)) t.push(piece);
-  return t;
+  return seg.ps ? t.flatMap(psNames) : t;
 }
 
 // ---------------------------------------------------------------- production and docker
@@ -1190,6 +1207,7 @@ function checkCommand(command, input, opts, dialect) {
 
   for (const seg of parsed.segments) {
     // Every written name costs file system checks, and a hook that runs out of time is a skipped guard.
+    tick();
     written += writeTargets(seg).length;
     if (written > MAX_WRITE_TARGETS) {
       results.push(['deny', 'G-FAIL', `the command changes more than ${MAX_WRITE_TARGETS} files by name — split it`]);
@@ -1326,7 +1344,16 @@ export function evaluate(input, opts = {}) {
   if (tool === 'Bash' || tool === 'PowerShell' || (tool === 'Monitor' && ti.command !== undefined)) {
     if (typeof ti.command !== 'string')
       return { decision: 'deny', rule: 'G-FAIL', reason: 'guard: the command has no text — call blocked' };
-    results.push(...checkCommand(ti.command, input, opts, tool === 'PowerShell' ? 'ps' : 'bash'));
+    callDeadline = performance.now() + CALL_BUDGET_MS;
+    try {
+      results.push(...checkCommand(ti.command, input, opts, tool === 'PowerShell' ? 'ps' : 'bash'));
+      tick(); // the last scan may have been cut short
+    } catch (err) {
+      if (err !== LATE) throw err;
+      results.push(['deny', 'G-FAIL', 'the command takes too long to check — split it or narrow the searched directories']);
+    } finally {
+      callDeadline = Infinity;
+    }
   }
 
   const filePath = ti.file_path ?? ti.notebook_path ?? null;
