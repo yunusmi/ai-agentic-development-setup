@@ -1152,7 +1152,7 @@
         "CHANGELOG.md",
         "docs/security-model.md"
       ],
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "acceptance": [
         "PowerShell: Get-Content секрета, запись в .claude/settings.json и в чужой worktree, Remove-Item корня проекта с путями через обратный слэш дают то же решение, что и через прямой",
         "Bash: то же для путей в двойных кавычках",
@@ -1160,13 +1160,25 @@
         "существующие тесты guard и adversarial зелёные"
       ],
       "evidence": [
-        "hook tests 2172 pass; comparison with the previous guard on 27404 PowerShell and 6840 Bash commands"
+        "hook tests 2172 pass; comparison with the previous guard on 27404 PowerShell and 6840 Bash commands",
+        "gate GREEN on development, YAML checked"
       ],
-      "review": null,
+      "review": "independent review: APPROVE (a3d4d03; later commits change docs only)",
       "blockers": [],
       "retries": 0,
       "claimedBy": "backend",
-      "claimedAt": "2026-12-25T09:52:46.836Z"
+      "claimedAt": "2026-12-25T09:52:46.836Z",
+      "verification": {
+        "gate": {
+          "fingerprint": "ca2c30a49b40c0489ccdf001e9b464678ec4d82d204e88d2bee5629526d46e6c",
+          "head": "536a7fbab69151129654e1e5a1038c90ad797b73",
+          "at": "2026-12-29T09:51:42.459Z"
+        },
+        "waived": null,
+        "review": "independent review: APPROVE (a3d4d03; later commits change docs only)",
+        "skipped": [],
+        "at": "2026-12-29T09:51:43.147Z"
+      }
     },
     {
       "id": "D-052",
